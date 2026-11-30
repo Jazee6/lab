@@ -5,6 +5,7 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { SiteHeader } from '@/shared/components/site-header'
 import { themeScript } from '@/shared/components/theme'
+import { Toaster } from '@/shared/ui/toast'
 
 import appCss from '@/styles.css?url'
 
@@ -39,11 +40,13 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function RootLayout() {
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader />
-      <main className="flex flex-1 flex-col">
-        <Outlet />
-      </main>
-    </div>
+    <Toaster>
+      <div className="flex min-h-svh flex-col">
+        <SiteHeader />
+        <main className="flex flex-1 flex-col">
+          <Outlet />
+        </main>
+      </div>
+    </Toaster>
   )
 }

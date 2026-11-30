@@ -1,0 +1,70 @@
+import { useEffect, useEffectEvent } from 'react'
+
+import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+
+import { DecodePanel } from './decode-panel'
+import entry from './entry'
+import { GeneratePanel } from './generate-panel'
+import { useDecoder } from './use-decoder'
+
+export type QrTab = 'generate' | 'decode'
+
+const isEditable = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
+    null
+
+export function QrCodePage({
+  tab,
+  onTabChange,
+}: {
+  tab: QrTab
+  onTabChange: (tab: QrTab) => void
+}) {
+  const decoder = useDecoder()
+  const decodePasted = useEffectEvent((image: Blob) => {
+    void decoder.decode(image)
+    onTabChange('decode')
+  })
+
+  // Pasting an image anywhere decodes it; pasting text into a field still works as usual.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const data = e.clipboardData
+      const image = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'))
+      if (!data || !image) return
+      if (isEditable(e.target) && data.types.includes('text/plain')) return
+      e.preventDefault()
+      decodePasted(image)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
+      <h1 className="font-heading text-2xl font-semibold">{entry.title[getLocale()]}</h1>
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          // Leaving the Decode tab releases the camera instead of resuming it on return.
+          if (v !== 'decode' && decoder.state.status === 'camera') decoder.reset()
+          onTabChange(v as QrTab)
+        }}
+      >
+        <TabsList>
+          <TabsTrigger value="generate">{m.qr_code__tab_generate()}</TabsTrigger>
+          <TabsTrigger value="decode">{m.qr_code__tab_decode()}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="generate" keepMounted className="pt-4">
+          <GeneratePanel />
+        </TabsContent>
+        <TabsContent value="decode" className="pt-4">
+          <DecodePanel decoder={decoder} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}

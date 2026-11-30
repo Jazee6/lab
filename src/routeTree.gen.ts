@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HelloRouteImport } from './routes/hello'
+import { Route as QrCodeRouteImport } from './routes/qr-code'
 import { Route as PIndexRouteImport } from './routes/p/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const HelloRoute = HelloRouteImport.update({
   path: '/hello',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QrCodeRoute = QrCodeRouteImport.update({
+  id: '/qr-code',
+  path: '/qr-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PIndexRoute = PIndexRouteImport.update({
   id: '/p/',
   path: '/p/',
@@ -32,30 +38,34 @@ const PIndexRoute = PIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/hello': typeof HelloRoute
+  '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/hello': typeof HelloRoute
+  '/qr-code': typeof QrCodeRoute
   '/p': typeof PIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/hello': typeof HelloRoute
+  '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/hello' | '/p/'
+  fullPaths: '/' | '/hello' | '/qr-code' | '/p/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/hello' | '/p'
-  id: '__root__' | '/' | '/hello' | '/p/'
+  to: '/' | '/hello' | '/qr-code' | '/p'
+  id: '__root__' | '/' | '/hello' | '/qr-code' | '/p/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HelloRoute: typeof HelloRoute
+  QrCodeRoute: typeof QrCodeRoute
   PIndexRoute: typeof PIndexRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelloRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qr-code': {
+      id: '/qr-code'
+      path: '/qr-code'
+      fullPath: '/qr-code'
+      preLoaderRoute: typeof QrCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/': {
       id: '/p/'
       path: '/p'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HelloRoute: HelloRoute,
+  QrCodeRoute: QrCodeRoute,
   PIndexRoute: PIndexRoute,
 }
 export const routeTree = rootRouteImport
