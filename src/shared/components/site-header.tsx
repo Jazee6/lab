@@ -1,0 +1,20 @@
+import { Link } from '@tanstack/react-router'
+
+import { m } from '@/paraglide/messages.js'
+
+import { LocaleSwitch } from './locale-switch'
+import { ThemeToggle } from './theme'
+
+export function SiteHeader() {
+  return (
+    <header className="flex items-center justify-between gap-4 px-4 py-3">
+      <Link to="/" className="font-heading text-base font-semibold">
+        {m.site_title()}
+      </Link>
+      <div className="flex items-center gap-1">
+        <LocaleSwitch />
+        <ThemeToggle />
+      </div>
+    </header>
+  )
+}

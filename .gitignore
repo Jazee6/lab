@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+src/paraglide/
+project.inlang/cache/
+*.log
+.DS_Store
+worker-configuration.d.ts
+
+# docs: only ADRs and agent notes are tracked
+docs/*
+!docs/adr/
+!docs/agents/

@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off"
+  },
+  "ignorePatterns": [
+    "src/paraglide/**",
+    "src/routeTree.gen.ts",
+    "dist/**",
+    "worker-configuration.d.ts"
+  ],
+  "overrides": [
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/entries/*", "@/routes/*"],
+                "message": "src/shared must not depend on entries or routes."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/entries/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/entries/*", "@/routes/*"],
+                "message": "Entries must not import other entries or routes; use relative imports within the entry."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
