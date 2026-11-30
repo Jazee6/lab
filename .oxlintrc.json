@@ -11,6 +11,7 @@
   "ignorePatterns": [
     "src/paraglide/**",
     "src/routeTree.gen.ts",
+    "src/shared/ui/**",
     "dist/**",
     "worker-configuration.d.ts"
   ],
