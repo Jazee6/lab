@@ -11,6 +11,7 @@
     "codegen": "bun scripts/codegen.ts",
     "check": "bun run codegen && bun check --no-script",
     "lint": "oxlint",
+    "fmt": "bun fmt --no-script",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
