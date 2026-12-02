@@ -1,0 +1,9 @@
+# Lab
+
+[English](README.md) | 简体中文
+
+在你设备上运行的试验与小工具 — [lab.vuiki.com/zh](https://lab.vuiki.com/zh)
+
+- [二维码](https://lab.vuiki.com/zh/qr-code) — 在浏览器中生成与识别二维码
+- [云剪贴板](https://lab.vuiki.com/zh/clipboard) — 跨设备同步文本，端到端加密
+- [文件直传](https://lab.vuiki.com/zh/drop) — 设备间点对点传文件，端到端加密
