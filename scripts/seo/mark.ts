@@ -20,9 +20,13 @@ export function markSvg({
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" color="${foreground}"><rect width="32" height="32" rx="${radius}" fill="${background}"/>${ICON}</svg>`
 }
 
-/** Browser favicon: follows the system color scheme. */
+/** Browser favicon: the bare icon, stroked to contrast with the browser's color scheme. */
 export function faviconSvg(light: string, dark: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>.bg{fill:${dark}}svg{color:${light}}@media (prefers-color-scheme: dark){.bg{fill:${light}}svg{color:${dark}}}</style><rect class="bg" width="32" height="32" rx="7"/>${ICON}</svg>`
+  const icon = renderToStaticMarkup(createElement(FlaskConical, { color: 'currentColor' }))
+  return icon.replace(
+    '>',
+    `><style>svg{color:${dark}}@media (prefers-color-scheme: dark){svg{color:${light}}}</style>`,
+  )
 }
 
 export const svgDataUri = (svg: string) => `data:image/svg+xml;base64,${btoa(svg)}`
