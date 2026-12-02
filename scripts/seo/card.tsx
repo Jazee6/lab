@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { markSvg, svgDataUri } from './mark'
 
 /** Dark theme tokens from src/styles.css (.dark), as sRGB hex for the renderer. */
 export const COLORS = {
@@ -7,7 +7,7 @@ export const COLORS = {
   muted: '#a1a1a1',
 }
 
-/** The Lab mark: an "L" in a square, drawn on a 32-unit grid like scripts/seo/favicon.svg. */
+/** The site mark (see mark.ts) as an image element. */
 export function Mark({
   size,
   background,
@@ -19,24 +19,13 @@ export function Mark({
   foreground: string
   radius?: number
 }) {
-  const u = size / 32
-  const bar = (style: CSSProperties) => (
-    <div style={{ position: 'absolute', backgroundColor: foreground, ...style }} />
-  )
   return (
-    <div
-      style={{
-        position: 'relative',
-        display: 'flex',
-        width: size,
-        height: size,
-        borderRadius: radius * u,
-        backgroundColor: background,
-      }}
-    >
-      {bar({ left: 10 * u, top: 8 * u, width: 4 * u, height: 16 * u })}
-      {bar({ left: 10 * u, top: 20 * u, width: 12 * u, height: 4 * u })}
-    </div>
+    <img
+      src={svgDataUri(markSvg({ background, foreground, radius }))}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+    />
   )
 }
 

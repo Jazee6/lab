@@ -16,6 +16,7 @@ import { isIndexable } from '@/shared/seo/head'
 import { type Locale, LOCALES, localizedPath, SITE_NAME, SITE_URL } from '@/shared/seo/site'
 
 import { Card, COLORS, Mark } from './card'
+import { faviconSvg } from './mark'
 
 const ROOT = path.resolve(import.meta.dir, '../..')
 const OUT = path.join(ROOT, '.generated/public')
@@ -107,9 +108,7 @@ await Promise.all([
       }),
     ),
   ]),
-  readFile(path.join(import.meta.dir, 'favicon.svg')).then((svg) =>
-    writeFile(path.join(OUT, 'favicon.svg'), svg),
-  ),
+  writeFile(path.join(OUT, 'favicon.svg'), faviconSvg(COLORS.foreground, COLORS.background)),
   ...[
     ['apple-touch-icon.png', 180],
     ['icon-192.png', 192],
