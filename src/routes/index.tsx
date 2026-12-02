@@ -1,13 +1,23 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 
 import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { EntryList } from '@/shared/components/entry-list'
+import { cn } from '@/shared/lib/utils'
 import { getHomeEntries } from '@/shared/registry/functions'
-import { Button } from '@/shared/ui/button'
+import { homeHead } from '@/shared/seo/head'
+import { buttonVariants } from '@/shared/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/shared/ui/empty'
 
 export const Route = createFileRoute('/')({
   loader: () => getHomeEntries(),
+  head: ({ loaderData }) =>
+    homeHead(
+      getLocale(),
+      { title: m.home_title(), description: m.site_description() },
+      // Prerendered for anonymous visitors, so this is the public list; never advertise Private ones.
+      (loaderData?.entries ?? []).filter((entry) => !entry.private),
+    ),
   component: Home,
 })
 
@@ -16,9 +26,9 @@ function Home() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8">
       {isOwner && (
-        <Button variant="outline" className="self-end" render={<Link to="/p" />}>
+        <Link to="/p" className={cn(buttonVariants({ variant: 'outline' }), 'self-end')}>
           {m.owner_panel()}
-        </Button>
+        </Link>
       )}
       {entries.length === 0 ? (
         <Empty>

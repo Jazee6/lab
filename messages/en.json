@@ -1,7 +1,8 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "site_title": "Lab",
-  "site_description": "Experiments and small tools.",
+  "site_description": "Small tools that run on your device: QR codes, encrypted clipboard, P2P file transfer.",
+  "home_title": "Lab — Private, in-browser tools",
   "home_tools": "Tools",
   "home_experiments": "Experiments",
   "home_private": "Private",
@@ -17,6 +18,7 @@
   "theme_light": "Light",
   "theme_dark": "Dark",
   "theme_system": "System",
+  "github_label": "GitHub repository (opens in a new tab)",
   "not_found_title": "Page not found",
   "not_found_description": "The page you are looking for does not exist.",
   "not_found_home": "Back to home",

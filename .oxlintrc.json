@@ -13,6 +13,7 @@
     "src/routeTree.gen.ts",
     "src/shared/ui/**",
     "dist/**",
+    ".generated/**",
     "worker-configuration.d.ts"
   ],
   "overrides": [

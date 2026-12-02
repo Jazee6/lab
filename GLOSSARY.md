@@ -79,5 +79,5 @@ _Avoid_: admin, user, 管理员
 _Avoid_: hidden, internal, 受保护
 
 **Unlisted**:
-可通过 URL 访问、但不出现在首页列表中的状态。
+只能通过 URL 直接访问的状态：不出现在首页列表，也不对搜索引擎和 AI 公开（不被收录、不进入任何站点索引）。
 _Avoid_: draft, 草稿

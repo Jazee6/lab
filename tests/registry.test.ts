@@ -55,6 +55,14 @@ describe.each(dirs)('entry %s', (dir) => {
     expect(entry.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
+  test('seo overrides, when given, are bilingual', () => {
+    for (const text of [entry.seo?.title, entry.seo?.description]) {
+      if (!text) continue
+      expect(text.en.trim()).not.toBe('')
+      expect(text.zh.trim()).not.toBe('')
+    }
+  })
+
   test.if(entry.kind === 'tool')('a Tool is listed, tested and fully bilingual', async () => {
     expect(entry.unlisted).toBe(false)
     const tests = await Array.fromAsync(

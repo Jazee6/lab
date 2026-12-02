@@ -4,6 +4,7 @@ import { m } from '@/paraglide/messages.js'
 import { requireOwner } from '@/shared/auth/require-owner'
 import { EntryList } from '@/shared/components/entry-list'
 import { getPrivateEntries } from '@/shared/registry/functions'
+import { NOINDEX } from '@/shared/seo/head'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/shared/ui/empty'
 
 export const Route = createFileRoute('/p/')({
@@ -11,7 +12,7 @@ export const Route = createFileRoute('/p/')({
   loader: () => getPrivateEntries(),
   // No loaderData means requireOwner threw notFound; keep the default title so the 404 doesn't hint at the panel.
   head: ({ loaderData }) =>
-    loaderData ? { meta: [{ title: `${m.owner_panel()} · ${m.site_title()}` }] } : {},
+    loaderData ? { meta: [{ title: `${m.owner_panel()} · ${m.site_title()}` }, NOINDEX] } : {},
   component: OwnerPanel,
 })
 

@@ -1,7 +1,8 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "site_title": "Lab",
-  "site_description": "试验与小工具。",
+  "site_description": "在你设备上运行的小工具：二维码、端到端加密剪贴板、点对点文件直传。",
+  "home_title": "Lab — 端侧小工具",
   "home_tools": "工具",
   "home_experiments": "试验",
   "home_private": "私有",
@@ -17,6 +18,7 @@
   "theme_light": "浅色",
   "theme_dark": "深色",
   "theme_system": "跟随系统",
+  "github_label": "GitHub 仓库（在新标签页打开）",
   "not_found_title": "页面不存在",
   "not_found_description": "你要找的页面不存在。",
   "not_found_home": "返回首页",

@@ -3,11 +3,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import entry from '@/entries/qr-code/entry'
 import { QrCodePage } from '@/entries/qr-code/page'
 import { getLocale } from '@/paraglide/runtime.js'
+import { entryHead } from '@/shared/seo/head'
 
 export const Route = createFileRoute('/qr-code')({
   validateSearch: (search: Record<string, unknown>): { tab?: 'decode' } =>
     search.tab === 'decode' ? { tab: 'decode' } : {},
-  head: () => ({ meta: [{ title: `${entry.title[getLocale()]} · Lab` }] }),
+  head: () => entryHead(entry, getLocale()),
   component: QrCodeRoute,
 })
 
