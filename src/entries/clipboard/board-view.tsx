@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog'
+import { PageTitle } from '@/shared/components/page-title'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/shared/ui/empty'
@@ -64,33 +65,51 @@ async function copyText(text: string, done: string) {
 }
 
 export function BoardView({
+  title,
   boardKey,
   onOpen,
   onNewBoard,
 }: {
+  title: string
   boardKey: string
   onOpen: (boardKey: string) => void
   onNewBoard: () => void
 }) {
   const board = useBoard(boardKey)
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
-      <div className="flex flex-col gap-6">
-        {board.status === 'reconnecting' && (
-          <Alert>
-            <WifiOffIcon />
-            <AlertTitle>{m.clipboard__reconnecting_title()}</AlertTitle>
-            <AlertDescription>{m.clipboard__reconnecting_description()}</AlertDescription>
-          </Alert>
-        )}
-        <Composer board={board} />
-        <ClipList board={board} />
+    <>
+      <PageTitle
+        title={title}
+        status={
+          <Badge variant="secondary" className="tabular-nums">
+            {m.clipboard__devices({ count: board.devices })}
+          </Badge>
+        }
+        action={
+          <Button onClick={onNewBoard}>
+            <PlusIcon data-icon="inline-start" />
+            {m.clipboard__new_board()}
+          </Button>
+        }
+      />
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex flex-col gap-6">
+          {board.status === 'reconnecting' && (
+            <Alert>
+              <WifiOffIcon />
+              <AlertTitle>{m.clipboard__reconnecting_title()}</AlertTitle>
+              <AlertDescription>{m.clipboard__reconnecting_description()}</AlertDescription>
+            </Alert>
+          )}
+          <Composer board={board} />
+          <ClipList board={board} />
+        </div>
+        <aside className="flex flex-col gap-6 md:sticky md:top-20 md:self-start">
+          <SharePanel />
+          <RecentList current={boardKey} onOpen={onOpen} />
+        </aside>
       </div>
-      <aside className="flex flex-col gap-6 md:sticky md:top-8 md:self-start">
-        <SharePanel devices={board.devices} onNewBoard={onNewBoard} />
-        <RecentList current={boardKey} onOpen={onOpen} />
-      </aside>
-    </div>
+    </>
   )
 }
 
@@ -301,7 +320,7 @@ function ClearButton({ onClear }: { onClear: () => void }) {
   )
 }
 
-function SharePanel({ devices, onNewBoard }: { devices: number; onNewBoard: () => void }) {
+function SharePanel() {
   const link = typeof location === 'undefined' ? '' : location.href
   const qr = useMemo(
     () =>
@@ -322,16 +341,7 @@ function SharePanel({ devices, onNewBoard }: { devices: number; onNewBoard: () =
         <LinkIcon data-icon="inline-start" />
         {m.clipboard__copy_link()}
       </Button>
-      <div className="flex flex-col items-start gap-2">
-        <Badge variant="secondary" className="tabular-nums">
-          {m.clipboard__devices({ count: devices })}
-        </Badge>
-        <p className="text-muted-foreground text-xs">{m.clipboard__expiry_note()}</p>
-      </div>
-      <Button variant="ghost" onClick={onNewBoard}>
-        <PlusIcon data-icon="inline-start" />
-        {m.clipboard__new_board()}
-      </Button>
+      <p className="text-muted-foreground text-xs">{m.clipboard__expiry_note()}</p>
     </div>
   )
 }

@@ -359,7 +359,7 @@ export function GeneratePanel() {
         </Field>
       </FieldGroup>
 
-      <div className="order-first mx-auto flex w-full max-w-72 flex-col gap-4 md:sticky md:top-8 md:order-none md:max-w-none md:self-start">
+      <div className="order-first mx-auto flex w-full max-w-72 flex-col gap-4 md:sticky md:top-20 md:order-none md:max-w-none md:self-start">
         {!built.ok && built.error === 'too_long' ? (
           <Empty className="aspect-square border">
             <EmptyHeader>

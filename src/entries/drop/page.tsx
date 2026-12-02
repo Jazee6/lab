@@ -2,6 +2,7 @@ import { ClientOnly, useLocation, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { getLocale } from '@/paraglide/runtime.js'
+import { PageTitle } from '@/shared/components/page-title'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { isSessionKey, newSessionKey } from './crypto'
@@ -14,6 +15,7 @@ export function DropPage() {
   const hash = useLocation({ select: (l) => l.hash })
   const navigate = useNavigate()
   const sessionKey = isSessionKey(hash) ? hash : null
+  const title = entry.title[getLocale()]
 
   const open = (key: string) => void navigate({ to: '.', hash: key })
 
@@ -30,18 +32,25 @@ export function DropPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <h1 className="font-heading text-2xl font-semibold">{entry.title[getLocale()]}</h1>
       {/* The Session Key is in the URL fragment, which only the browser can see. */}
-      <ClientOnly fallback={<Skeleton className="h-64 w-full" />}>
+      <ClientOnly
+        fallback={
+          <>
+            <PageTitle title={title} />
+            <Skeleton className="h-64 w-full" />
+          </>
+        }
+      >
         {sessionKey ? (
           <SessionView
             key={sessionKey}
+            title={title}
             sessionKey={sessionKey}
             onOpen={open}
             onNewSession={() => open(newSessionKey())}
           />
         ) : (
-          <Landing onOpen={open} onNewSession={() => open(newSessionKey())} />
+          <Landing title={title} onOpen={open} onNewSession={() => open(newSessionKey())} />
         )}
       </ClientOnly>
     </div>

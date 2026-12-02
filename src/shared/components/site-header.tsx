@@ -7,7 +7,7 @@ import { ThemeToggle } from './theme'
 
 export function SiteHeader() {
   return (
-    <header className="flex items-center justify-between gap-4 px-4 py-3">
+    <header className="app-blur sticky top-0 z-50 flex items-center justify-between gap-4 px-4 py-3">
       <Link to="/" className="font-heading text-base font-semibold">
         {m.site_title()}
       </Link>

@@ -3,6 +3,7 @@ import { PlusIcon, SendIcon } from 'lucide-react'
 import * as v from 'valibot'
 
 import { m } from '@/paraglide/messages.js'
+import { PageTitle } from '@/shared/components/page-title'
 import { Button } from '@/shared/ui/button'
 import {
   Empty,
@@ -31,9 +32,11 @@ const LinkSchema = v.object({
 })
 
 export function Landing({
+  title,
   onOpen,
   onNewSession,
 }: {
+  title: string
   onOpen: (sessionKey: string) => void
   onNewSession: () => void
 }) {
@@ -47,58 +50,65 @@ export function Landing({
   })
 
   return (
-    <div className="flex flex-col gap-6">
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <SendIcon />
-          </EmptyMedia>
-          <EmptyTitle>{m.drop__landing_title()}</EmptyTitle>
-          <EmptyDescription>{m.drop__landing_description()}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
+    <>
+      <PageTitle
+        title={title}
+        action={
           <Button onClick={onNewSession}>
             <PlusIcon data-icon="inline-start" />
             {m.drop__new_session()}
           </Button>
-          <form
-            className="w-full"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void form.handleSubmit()
-            }}
-          >
-            <form.Field name="link">
-              {(field) => {
-                const invalid = !field.state.meta.isValid
-                return (
-                  <Field data-invalid={invalid || undefined}>
-                    <FieldLabel htmlFor="drop-link" className="sr-only">
-                      {m.drop__open_label()}
-                    </FieldLabel>
-                    <InputGroup>
-                      <InputGroupInput
-                        id="drop-link"
-                        autoComplete="off"
-                        placeholder={m.drop__open_placeholder()}
-                        value={field.state.value}
-                        aria-invalid={invalid || undefined}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupButton type="submit">{m.drop__open()}</InputGroupButton>
-                      </InputGroupAddon>
-                    </InputGroup>
-                    {invalid && <FieldError>{m.drop__error_invalid_link()}</FieldError>}
-                  </Field>
-                )
+        }
+      />
+      <div className="flex flex-col gap-6">
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SendIcon />
+            </EmptyMedia>
+            <EmptyTitle>{m.drop__landing_title()}</EmptyTitle>
+            <EmptyDescription>{m.drop__landing_description()}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <form
+              className="w-full"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void form.handleSubmit()
               }}
-            </form.Field>
-          </form>
-        </EmptyContent>
-      </Empty>
-      <RecentList onOpen={onOpen} />
-    </div>
+            >
+              <form.Field name="link">
+                {(field) => {
+                  const invalid = !field.state.meta.isValid
+                  return (
+                    <Field data-invalid={invalid || undefined}>
+                      <FieldLabel htmlFor="drop-link" className="sr-only">
+                        {m.drop__open_label()}
+                      </FieldLabel>
+                      <InputGroup>
+                        <InputGroupInput
+                          id="drop-link"
+                          autoComplete="off"
+                          placeholder={m.drop__open_placeholder()}
+                          value={field.state.value}
+                          aria-invalid={invalid || undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton type="submit">{m.drop__open()}</InputGroupButton>
+                        </InputGroupAddon>
+                      </InputGroup>
+                      {invalid && <FieldError>{m.drop__error_invalid_link()}</FieldError>}
+                    </Field>
+                  )
+                }}
+              </form.Field>
+            </form>
+          </EmptyContent>
+        </Empty>
+        <RecentList onOpen={onOpen} />
+      </div>
+    </>
   )
 }

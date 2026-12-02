@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog'
+import { PageTitle } from '@/shared/components/page-title'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/empty'
@@ -55,31 +56,45 @@ import { downloadName, openSink, saveBlob, savesToDisk } from './sinks'
 import { useDrop } from './use-drop'
 
 export function SessionView({
+  title,
   sessionKey,
   onOpen,
   onNewSession,
 }: {
+  title: string
   sessionKey: string
   onOpen: (sessionKey: string) => void
   onNewSession: () => void
 }) {
   const drop = useDrop(sessionKey)
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
-      <div className="flex flex-col gap-6">
-        <StatusAlert status={drop.status} onNewSession={onNewSession} />
-        <Picker client={drop.client} connected={drop.status === 'connected'} />
-        <TransferList
-          client={drop.client}
-          transfers={drop.transfers}
-          connected={drop.status === 'connected'}
-        />
+    <>
+      <PageTitle
+        title={title}
+        status={<StatusBadge state={drop} />}
+        action={
+          <Button onClick={onNewSession}>
+            <PlusIcon data-icon="inline-start" />
+            {m.drop__new_session()}
+          </Button>
+        }
+      />
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex flex-col gap-6">
+          <StatusAlert status={drop.status} onNewSession={onNewSession} />
+          <Picker client={drop.client} connected={drop.status === 'connected'} />
+          <TransferList
+            client={drop.client}
+            transfers={drop.transfers}
+            connected={drop.status === 'connected'}
+          />
+        </div>
+        <aside className="flex flex-col gap-6 md:sticky md:top-20 md:self-start">
+          <SharePanel state={drop} />
+          <RecentList current={sessionKey} onOpen={onOpen} />
+        </aside>
       </div>
-      <aside className="flex flex-col gap-6 md:sticky md:top-8 md:self-start">
-        <SharePanel state={drop} onNewSession={onNewSession} />
-        <RecentList current={sessionKey} onOpen={onOpen} />
-      </aside>
-    </div>
+    </>
   )
 }
 
@@ -372,7 +387,22 @@ async function copyText(text: string, done: string) {
   }
 }
 
-function SharePanel({ state, onNewSession }: { state: DropState; onNewSession: () => void }) {
+function StatusBadge({ state }: { state: DropState }) {
+  const connected = state.status === 'connected'
+  return (
+    <Badge variant={connected ? 'default' : 'secondary'}>
+      {connected
+        ? state.route === 'relay'
+          ? m.drop__route_relay()
+          : state.route === 'direct'
+            ? m.drop__route_direct()
+            : m.drop__connected()
+        : m.drop__not_connected()}
+    </Badge>
+  )
+}
+
+function SharePanel({ state }: { state: DropState }) {
   const link = typeof location === 'undefined' ? '' : location.href
   const qr = useMemo(
     () =>
@@ -394,18 +424,7 @@ function SharePanel({ state, onNewSession }: { state: DropState; onNewSession: (
         <LinkIcon data-icon="inline-start" />
         {m.drop__copy_link()}
       </Button>
-      <div className="flex flex-col items-start gap-2">
-        <Badge variant={connected ? 'default' : 'secondary'}>
-          {connected
-            ? state.route === 'relay'
-              ? m.drop__route_relay()
-              : state.route === 'direct'
-                ? m.drop__route_direct()
-                : m.drop__connected()
-            : m.drop__not_connected()}
-        </Badge>
-        <p className="text-muted-foreground text-xs">{m.drop__share_note()}</p>
-      </div>
+      <p className="text-muted-foreground text-xs">{m.drop__share_note()}</p>
       {connected && state.safetyCode && (
         <div className="flex flex-col gap-1">
           <p className="text-muted-foreground text-xs">{m.drop__safety_code()}</p>
@@ -415,10 +434,6 @@ function SharePanel({ state, onNewSession }: { state: DropState; onNewSession: (
           <p className="text-muted-foreground text-xs">{m.drop__safety_code_note()}</p>
         </div>
       )}
-      <Button variant="ghost" onClick={onNewSession}>
-        <PlusIcon data-icon="inline-start" />
-        {m.drop__new_session()}
-      </Button>
     </div>
   )
 }
