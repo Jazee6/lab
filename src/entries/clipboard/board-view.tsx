@@ -105,7 +105,7 @@ export function BoardView({
           <ClipList board={board} />
         </div>
         <aside className="flex flex-col gap-6 md:sticky md:top-20 md:self-start">
-          <SharePanel />
+          <SharePanel boardKey={boardKey} />
           <RecentList current={boardKey} onOpen={onOpen} />
         </aside>
       </div>
@@ -320,8 +320,11 @@ function ClearButton({ onClear }: { onClear: () => void }) {
   )
 }
 
-function SharePanel() {
-  const link = typeof location === 'undefined' ? '' : location.href
+function SharePanel({ boardKey }: { boardKey: string }) {
+  // Built from the key rather than read from location.href: when the page redirects to the last-used
+  // key, this renders before the browser URL has the fragment, and the link would lose it.
+  const link =
+    typeof location === 'undefined' ? '' : `${location.origin}${location.pathname}#${boardKey}`
   const qr = useMemo(
     () =>
       link === ''

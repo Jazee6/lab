@@ -90,7 +90,7 @@ export function SessionView({
           />
         </div>
         <aside className="flex flex-col gap-6 md:sticky md:top-20 md:self-start">
-          <SharePanel state={drop} />
+          <SharePanel state={drop} sessionKey={sessionKey} />
           <RecentList current={sessionKey} onOpen={onOpen} />
         </aside>
       </div>
@@ -402,8 +402,11 @@ function StatusBadge({ state }: { state: DropState }) {
   )
 }
 
-function SharePanel({ state }: { state: DropState }) {
-  const link = typeof location === 'undefined' ? '' : location.href
+function SharePanel({ state, sessionKey }: { state: DropState; sessionKey: string }) {
+  // Built from the key rather than read from location.href: when the page redirects to the last-used
+  // key, this renders before the browser URL has the fragment, and the link would lose it.
+  const link =
+    typeof location === 'undefined' ? '' : `${location.origin}${location.pathname}#${sessionKey}`
   const qr = useMemo(
     () =>
       link === ''
