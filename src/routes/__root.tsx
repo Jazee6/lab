@@ -5,6 +5,7 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { SiteHeader } from '@/shared/components/site-header'
 import { themeScript } from '@/shared/components/theme'
+import { localeScript } from '@/shared/i18n/redirect'
 import { Toaster } from '@/shared/ui/toast'
 
 import appCss from '@/styles.css?url'
@@ -27,6 +28,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang={getLocale()} suppressHydrationWarning>
       <head>
+        <ScriptOnce>{localeScript}</ScriptOnce>
         <ScriptOnce>{themeScript}</ScriptOnce>
         <HeadContent />
       </head>

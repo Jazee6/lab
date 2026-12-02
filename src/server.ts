@@ -7,7 +7,6 @@ import {
 } from './entries/clipboard/worker'
 import { handleDropSocket, SOCKET_PREFIX as DROP_SOCKET_PREFIX } from './entries/drop/worker'
 import { paraglideMiddleware } from './paraglide/server.js'
-import { preferredLocaleRedirect } from './shared/i18n/redirect'
 
 // Durable Object classes must be exported from the Worker's main module.
 export { ClipboardBoard } from './entries/clipboard/worker'
@@ -19,8 +18,6 @@ export default createServerEntry({
     const { pathname } = new URL(request.url)
     if (pathname.startsWith(CLIPBOARD_SOCKET_PREFIX)) return handleClipboardSocket(request, env)
     if (pathname.startsWith(DROP_SOCKET_PREFIX)) return handleDropSocket(request, env)
-    const redirect = preferredLocaleRedirect(request)
-    if (redirect) return redirect
     // Pass the original request on: the router's rewrite already strips the locale prefix.
     return paraglideMiddleware(request, () => handler.fetch(request, opts))
   },
