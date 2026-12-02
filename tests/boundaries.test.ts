@@ -43,10 +43,13 @@ describe('import boundaries', () => {
     expect(bad.map(describeEdge)).toEqual([])
   })
 
-  test('a route only imports the entry with its own slug', () => {
+  test('a route only imports the entry with its own slug; src/server.ts only worker.ts', () => {
     const bad = edges.filter((e) => {
       const target = entryOf(e.to)
       if (!target || entryOf(e.from)) return false
+      if (rel(e.from) === path.join('src', 'server.ts')) {
+        return !/entries\/[^/]+\/worker(\.ts)?$/.test(e.to)
+      }
       if (!inside(e.from, 'routes')) return true
       return path.basename(e.from).replace(/\.tsx?$/, '') !== target
     })

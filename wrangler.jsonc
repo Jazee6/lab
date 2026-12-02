@@ -24,6 +24,10 @@
     },
   ],
   "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "CLIPBOARD_BOARD", "class_name": "ClipboardBoard" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClipboardBoard"] }],
   "ratelimits": [
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
   ],

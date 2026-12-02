@@ -1,0 +1,104 @@
+import { useForm } from '@tanstack/react-form'
+import { ClipboardIcon, PlusIcon } from 'lucide-react'
+import * as v from 'valibot'
+
+import { m } from '@/paraglide/messages.js'
+import { Button } from '@/shared/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/shared/ui/empty'
+import { Field, FieldError, FieldLabel } from '@/shared/ui/field'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/shared/ui/input-group'
+
+import { boardKeyFromInput } from './crypto'
+import { RecentList } from './recent-list'
+
+const LinkSchema = v.object({
+  link: v.pipe(
+    v.string(),
+    v.check((s) => boardKeyFromInput(s) !== null, 'invalid_link'),
+  ),
+})
+
+export function Landing({
+  onOpen,
+  onNewBoard,
+}: {
+  onOpen: (boardKey: string) => void
+  onNewBoard: () => void
+}) {
+  const form = useForm({
+    defaultValues: { link: '' },
+    validators: { onSubmit: LinkSchema },
+    onSubmit: ({ value }) => {
+      const key = boardKeyFromInput(value.link)
+      if (key) onOpen(key)
+    },
+  })
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ClipboardIcon />
+          </EmptyMedia>
+          <EmptyTitle>{m.clipboard__landing_title()}</EmptyTitle>
+          <EmptyDescription>{m.clipboard__landing_description()}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button onClick={onNewBoard}>
+            <PlusIcon data-icon="inline-start" />
+            {m.clipboard__new_board()}
+          </Button>
+          <form
+            className="w-full"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
+            }}
+          >
+            <form.Field name="link">
+              {(field) => {
+                const invalid = !field.state.meta.isValid
+                return (
+                  <Field data-invalid={invalid || undefined}>
+                    <FieldLabel htmlFor="clipboard-link" className="sr-only">
+                      {m.clipboard__open_label()}
+                    </FieldLabel>
+                    <InputGroup>
+                      <InputGroupInput
+                        id="clipboard-link"
+                        autoComplete="off"
+                        placeholder={m.clipboard__open_placeholder()}
+                        value={field.state.value}
+                        aria-invalid={invalid || undefined}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupButton type="submit">{m.clipboard__open()}</InputGroupButton>
+                      </InputGroupAddon>
+                    </InputGroup>
+                    {invalid && <FieldError>{m.clipboard__error_invalid_link()}</FieldError>}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          </form>
+        </EmptyContent>
+      </Empty>
+      <RecentList onOpen={onOpen} />
+    </div>
+  )
+}

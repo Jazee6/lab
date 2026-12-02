@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ClipboardRouteImport } from './routes/clipboard'
 import { Route as HelloRouteImport } from './routes/hello'
 import { Route as QrCodeRouteImport } from './routes/qr-code'
 import { Route as PIndexRouteImport } from './routes/p/index'
@@ -17,6 +18,11 @@ import { Route as PIndexRouteImport } from './routes/p/index'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClipboardRoute = ClipboardRouteImport.update({
+  id: '/clipboard',
+  path: '/clipboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelloRoute = HelloRouteImport.update({
@@ -37,12 +43,14 @@ const PIndexRoute = PIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/clipboard': typeof ClipboardRoute
   '/hello': typeof HelloRoute
   '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/clipboard': typeof ClipboardRoute
   '/hello': typeof HelloRoute
   '/qr-code': typeof QrCodeRoute
   '/p': typeof PIndexRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/clipboard': typeof ClipboardRoute
   '/hello': typeof HelloRoute
   '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/hello' | '/qr-code' | '/p/'
+  fullPaths: '/' | '/clipboard' | '/hello' | '/qr-code' | '/p/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/hello' | '/qr-code' | '/p'
-  id: '__root__' | '/' | '/hello' | '/qr-code' | '/p/'
+  to: '/' | '/clipboard' | '/hello' | '/qr-code' | '/p'
+  id: '__root__' | '/' | '/clipboard' | '/hello' | '/qr-code' | '/p/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ClipboardRoute: typeof ClipboardRoute
   HelloRoute: typeof HelloRoute
   QrCodeRoute: typeof QrCodeRoute
   PIndexRoute: typeof PIndexRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clipboard': {
+      id: '/clipboard'
+      path: '/clipboard'
+      fullPath: '/clipboard'
+      preLoaderRoute: typeof ClipboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hello': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ClipboardRoute: ClipboardRoute,
   HelloRoute: HelloRoute,
   QrCodeRoute: QrCodeRoute,
   PIndexRoute: PIndexRoute,

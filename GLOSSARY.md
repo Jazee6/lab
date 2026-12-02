@@ -28,6 +28,20 @@ _Avoid_: 升级, graduate, release
 Entry 在 Lab 内全局唯一的短名，决定它的 URL。
 _Avoid_: id, name, path
 
+## Clipboard
+
+**Board**:
+云剪贴板里一个相互隔离的剪贴板，持有其 Board Key 的任何人都能读写；长时间无活动会被删除。
+_Avoid_: room, 房间, channel, 板子
+
+**Board Key**:
+标识并授权访问一个 Board 的不可猜测的长随机码，只在持有者的设备之间传递，Lab 本身不知道它；知道它就等于拥有该 Board，丢失它就无法再读取该 Board。
+_Avoid_: token, password, 房间码
+
+**Clip**:
+Board 中的一条纯文本记录，按写入时间排列；Board 只保留最近的若干条。
+_Avoid_: item, entry, paste, 片段
+
 ## Visibility
 
 **Owner**:
