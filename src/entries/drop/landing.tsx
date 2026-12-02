@@ -4,6 +4,7 @@ import * as v from 'valibot'
 
 import { m } from '@/paraglide/messages.js'
 import { PageTitle } from '@/shared/components/page-title'
+import { entryIcons } from '@/shared/registry/icons'
 import { Button } from '@/shared/ui/button'
 import {
   Empty,
@@ -22,6 +23,7 @@ import {
 } from '@/shared/ui/input-group'
 
 import { sessionKeyFromInput } from './crypto'
+import entry from './entry'
 import { RecentList } from './recent-list'
 
 const LinkSchema = v.object({
@@ -53,6 +55,7 @@ export function Landing({
     <>
       <PageTitle
         title={title}
+        icon={entryIcons[entry.icon]}
         action={
           <Button onClick={onNewSession}>
             <PlusIcon data-icon="inline-start" />

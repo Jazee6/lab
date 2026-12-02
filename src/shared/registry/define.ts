@@ -1,3 +1,5 @@
+import type { EntryIconName } from './icons'
+
 export type EntryKind = 'experiment' | 'tool'
 
 export type Localized = { en: string; zh: string }
@@ -10,6 +12,8 @@ export type EntryMeta = {
   private: boolean
   /** Reachable by URL but not listed on the homepage. Tools cannot be unlisted. */
   unlisted: boolean
+  /** Lucide icon shown on the homepage card and the page title; see `entryIcons`. */
+  icon: EntryIconName
   title: Localized
   summary: Localized
   /** ISO date, e.g. 2026-11-30. */

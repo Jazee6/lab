@@ -5,6 +5,7 @@ export default defineEntry({
   kind: 'tool',
   private: false,
   unlisted: false,
+  icon: 'qr-code',
   title: { en: 'QR Code', zh: '二维码' },
   summary: {
     en: 'Generate and decode QR codes in your browser.',

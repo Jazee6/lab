@@ -6,6 +6,7 @@ import { getTableName, is } from 'drizzle-orm'
 import { SQLiteTable } from 'drizzle-orm/sqlite-core'
 
 import { type EntryMeta, slugToSnake } from '@/shared/registry/define'
+import { entryIcons } from '@/shared/registry/icons'
 
 import { ROOT } from './lib/imports'
 
@@ -53,6 +54,10 @@ describe.each(dirs)('entry %s', (dir) => {
       expect(text.zh.trim()).not.toBe('')
     }
     expect(entry.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  test('icon is a known Lucide icon', () => {
+    expect(Object.keys(entryIcons)).toContain(entry.icon)
   })
 
   test('seo overrides, when given, are bilingual', () => {

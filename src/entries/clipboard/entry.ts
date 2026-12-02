@@ -5,6 +5,7 @@ export default defineEntry({
   kind: 'tool',
   private: false,
   unlisted: false,
+  icon: 'clipboard-list',
   title: { en: 'Clipboard', zh: '云剪贴板' },
   summary: {
     en: 'Sync text between your devices, end-to-end encrypted.',

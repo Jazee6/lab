@@ -7,6 +7,7 @@ import { entryHead, homeHead, jsonLd } from './head'
 const entry: EntryMeta = {
   slug: 'qr-code',
   kind: 'tool',
+  icon: 'qr-code',
   private: false,
   unlisted: false,
   title: { en: 'QR Code', zh: '二维码' },

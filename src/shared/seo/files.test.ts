@@ -7,6 +7,7 @@ import { llmsTxt, robotsTxt, sitemapXml } from './files'
 const base = {
   unlisted: false,
   private: false,
+  icon: 'send' as const,
   title: { en: 'T', zh: '题' },
   summary: { en: 'S', zh: '述' },
   createdAt: '2026-12-01',

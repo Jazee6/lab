@@ -1,10 +1,12 @@
 import { type EntryKind, type EntryMeta, entryPath, type Localized } from './define'
+import type { EntryIconName } from './icons'
 
 export type EntryListItem = {
   slug: string
   kind: EntryKind
   private: boolean
   path: string
+  icon: EntryIconName
   title: Localized
   summary: Localized
 }
@@ -22,6 +24,7 @@ export function listEntries(entries: EntryMeta[], viewer: { isOwner: boolean }):
       kind: entry.kind,
       private: entry.private,
       path: entryPath(entry),
+      icon: entry.icon,
       title: entry.title,
       summary: entry.summary,
     }))

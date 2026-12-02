@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent } from 'react'
 
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { PageTitle } from '@/shared/components/page-title'
+import { entryIcons } from '@/shared/registry/icons'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 import { DecodePanel } from './decode-panel'
@@ -45,7 +47,6 @@ export function QrCodePage({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <h1 className="font-heading text-2xl font-semibold">{entry.title[getLocale()]}</h1>
       <Tabs
         value={tab}
         onValueChange={(v) => {
@@ -54,10 +55,16 @@ export function QrCodePage({
           onTabChange(v as QrTab)
         }}
       >
-        <TabsList>
-          <TabsTrigger value="generate">{m.qr_code__tab_generate()}</TabsTrigger>
-          <TabsTrigger value="decode">{m.qr_code__tab_decode()}</TabsTrigger>
-        </TabsList>
+        <PageTitle
+          title={entry.title[getLocale()]}
+          icon={entryIcons[entry.icon]}
+          action={
+            <TabsList>
+              <TabsTrigger value="generate">{m.qr_code__tab_generate()}</TabsTrigger>
+              <TabsTrigger value="decode">{m.qr_code__tab_decode()}</TabsTrigger>
+            </TabsList>
+          }
+        />
         <TabsContent value="generate" keepMounted className="pt-4">
           <GeneratePanel />
         </TabsContent>

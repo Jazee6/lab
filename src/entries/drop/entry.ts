@@ -5,6 +5,7 @@ export default defineEntry({
   kind: 'tool',
   private: false,
   unlisted: false,
+  icon: 'send',
   title: { en: 'Drop', zh: '文件直传' },
   summary: {
     en: 'Send files and folders straight between two devices, end-to-end encrypted.',

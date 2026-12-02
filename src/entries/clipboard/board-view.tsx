@@ -15,6 +15,7 @@ import * as v from 'valibot'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { PageTitle } from '@/shared/components/page-title'
+import { entryIcons } from '@/shared/registry/icons'
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert'
 import {
   AlertDialog,
@@ -49,6 +50,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { toast } from '@/shared/ui/toast'
 
 import { cipherBytes } from './crypto'
+import entry from './entry'
 import { MAX_CIPHER_BYTES } from './protocol'
 import { RecentList } from './recent-list'
 import { type Clip, useBoard } from './use-board'
@@ -80,6 +82,7 @@ export function BoardView({
     <>
       <PageTitle
         title={title}
+        icon={entryIcons[entry.icon]}
         status={
           <Badge variant="secondary" className="tabular-nums">
             {m.clipboard__devices({ count: board.devices })}

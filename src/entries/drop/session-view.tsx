@@ -18,6 +18,7 @@ import { type DragEvent, useMemo, useRef, useState } from 'react'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { PageTitle } from '@/shared/components/page-title'
+import { entryIcons } from '@/shared/registry/icons'
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert'
 import {
   AlertDialog,
@@ -49,6 +50,7 @@ import { toast } from '@/shared/ui/toast'
 
 import type { DropClient, DropState, LinkStatus } from './connection'
 import type { Transfer } from './engine'
+import entry from './entry'
 import { formatBytes, percent } from './format'
 import { groupPicked, type Picked, pickedFromDrop, pickedFromInput } from './paths'
 import { RecentList } from './recent-list'
@@ -71,6 +73,7 @@ export function SessionView({
     <>
       <PageTitle
         title={title}
+        icon={entryIcons[entry.icon]}
         status={<StatusBadge state={drop} />}
         action={
           <Button onClick={onNewSession}>

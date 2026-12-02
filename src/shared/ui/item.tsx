@@ -45,10 +45,16 @@ const itemVariants = cva(
         sm: 'gap-3.5 px-3.5 py-3',
         xs: 'gap-2.5 px-3 py-2.5 in-data-[slot=dropdown-menu-content]:p-0',
       },
+      orientation: {
+        horizontal: '',
+        // ItemHeader on its own row above ItemContent; rows pack to the top when a grid stretches the card.
+        vertical: 'h-full content-start',
+      },
     },
     defaultVariants: {
       variant: 'default',
       size: 'default',
+      orientation: 'horizontal',
     },
   },
 )
@@ -57,6 +63,7 @@ function Item({
   className,
   variant = 'default',
   size = 'default',
+  orientation = 'horizontal',
   render,
   ...props
 }: useRender.ComponentProps<'div'> & VariantProps<typeof itemVariants>) {
@@ -64,7 +71,7 @@ function Item({
     defaultTagName: 'div',
     props: mergeProps<'div'>(
       {
-        className: cn(itemVariants({ variant, size, className })),
+        className: cn(itemVariants({ variant, size, orientation, className })),
       },
       props,
     ),
@@ -73,6 +80,7 @@ function Item({
       slot: 'item',
       variant,
       size,
+      orientation,
     },
   })
 }

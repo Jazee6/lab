@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { getLocale } from '@/paraglide/runtime.js'
 import { PageTitle } from '@/shared/components/page-title'
+import { entryIcons } from '@/shared/registry/icons'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { BoardView } from './board-view'
@@ -36,7 +37,7 @@ export function ClipboardPage() {
       <ClientOnly
         fallback={
           <>
-            <PageTitle title={title} />
+            <PageTitle title={title} icon={entryIcons[entry.icon]} />
             <Skeleton className="h-64 w-full" />
           </>
         }

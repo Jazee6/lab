@@ -7,6 +7,7 @@ const base = {
   kind: 'experiment',
   private: false,
   unlisted: false,
+  icon: 'send',
   title: { en: 'T', zh: 'T' },
   summary: { en: 'S', zh: 'S' },
 } as const
@@ -31,6 +32,6 @@ test('the Owner also sees Private entries, never Unlisted ones', () => {
 test('list items do not carry fields the client does not need', () => {
   const [item] = listEntries(entries, { isOwner: false })
   expect(Object.keys(item ?? {}).toSorted()).toEqual(
-    ['kind', 'path', 'private', 'slug', 'summary', 'title'].toSorted(),
+    ['icon', 'kind', 'path', 'private', 'slug', 'summary', 'title'].toSorted(),
   )
 })

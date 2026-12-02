@@ -24,7 +24,7 @@ export const Route = createFileRoute('/')({
 function Home() {
   const { isOwner, entries } = Route.useLoaderData()
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8">
       {isOwner && (
         <Link to="/p" className={cn(buttonVariants({ variant: 'outline' }), 'self-end')}>
           {m.owner_panel()}
