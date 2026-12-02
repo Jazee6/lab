@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { m } from '@/paraglide/messages.js'
 
+import { GithubLink } from './github-link'
 import { LocaleSwitch } from './locale-switch'
 import { ThemeToggle } from './theme'
 
@@ -14,6 +15,7 @@ export function SiteHeader() {
       <div className="flex items-center gap-1">
         <LocaleSwitch />
         <ThemeToggle />
+        <GithubLink />
       </div>
     </header>
   )

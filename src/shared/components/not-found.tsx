@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { m } from '@/paraglide/messages.js'
-import { Button } from '@/shared/ui/button'
+import { buttonVariants } from '@/shared/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/shared/ui/empty'
 
 export function NotFound() {
@@ -12,9 +12,9 @@ export function NotFound() {
         <EmptyDescription>{m.not_found_description()}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" nativeButton={false} render={<Link to="/" />}>
+        <Link to="/" className={buttonVariants({ variant: 'outline' })}>
           {m.not_found_home()}
-        </Button>
+        </Link>
       </EmptyContent>
     </Empty>
   )

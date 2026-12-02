@@ -2,7 +2,7 @@ import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
 
 import { m } from '@/paraglide/messages.js'
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
+import { Button, buttonVariants } from '@/shared/ui/button'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemHeader } from '@/shared/ui/item'
 import { toast } from '@/shared/ui/toast'
 
@@ -53,14 +53,15 @@ export function ResultList({ hits }: { hits: ScanHit[] }) {
               <Badge variant="secondary">{kindLabel[parsed.kind]()}</Badge>
               <ItemActions>
                 {parsed.kind === 'url' && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={<a href={parsed.url} target="_blank" rel="noopener noreferrer" />}
+                  <a
+                    href={parsed.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
                   >
                     <ExternalLinkIcon data-icon="inline-start" />
                     {m.qr_code__open_link()}
-                  </Button>
+                  </a>
                 )}
                 <Button variant="outline" size="sm" onClick={() => void copy(hit.text)}>
                   <CopyIcon data-icon="inline-start" />
