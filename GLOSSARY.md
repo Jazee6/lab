@@ -68,6 +68,24 @@ _Avoid_: 验证码, PIN, 配对码, fingerprint
 一个文件或一个文件夹从一个 Peer 到另一个 Peer 的一次传输，须经接收方确认后才开始；Connection 中断时暂停，重连后从断点继续，任一方离开页面则作废。
 _Avoid_: upload, send, job, 任务
 
+## Cursors
+
+**Canvas**:
+由一个 Canvas Key 标识的共享画布，任意多个 Participant 可同时在其中看到彼此的光标；Lab 不保存其中的任何东西，所有人离开后即为空，Canvas Key 仍可再次使用。
+_Avoid_: room, space, board, 房间
+
+**Canvas Key**:
+标识并授权进入一个 Canvas 的不可猜测的长随机码，只在持有者之间传递，Lab 本身不知道它；知道它就能进入该 Canvas 并在其中可见。
+_Avoid_: token, password, 房间码
+
+**Participant**:
+Canvas 中的一个匿名在场者，进入时被随机赋予颜色和短名，离开即消失，不跨访问保留。
+_Avoid_: peer, user, visitor, 玩家
+
+**Trail**:
+Participant 光标移动时留下的、几秒后淡出的轨迹；只存在于当下，晚到的 Participant 看不到之前的 Trail。
+_Avoid_: stroke, path, 笔画
+
 ## Visibility
 
 **Owner**:

@@ -4,3 +4,6 @@
 # drop: Cloudflare Realtime TURN key (optional; without it Peers use STUN only).
 # TURN_KEY_ID=
 # TURN_KEY_API_TOKEN=
+
+# cursors: Cloudflare MoQ relay publish+subscribe token (Media > Realtime > MoQ Relay).
+# MOQ_RELAY_TOKEN=
