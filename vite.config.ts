@@ -3,33 +3,20 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 
 import { paraglideOptions } from './src/shared/i18n/options.ts'
 
-/**
- * Prerendering boots the Worker with its bindings, and the AI binding's remote proxy session is
- * never closed, so `vite build` would hang after writing everything. Exit once the app is built.
- */
-const exitAfterBuild: Plugin = {
-  name: 'lab:exit-after-build',
-  apply: 'build',
-  // After TanStack Start's own post-order buildApp, which prerenders.
-  enforce: 'post',
-  buildApp: {
-    order: 'post',
-    handler: async () => {
-      setTimeout(() => process.exit(0), 100)
-    },
-  },
-}
-
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   resolve: { tsconfigPaths: true },
   plugins: [
     paraglideVitePlugin(paraglideOptions),
     cloudflare({
       viteEnvironment: { name: 'ssr' },
+      // Prerendering (run by `vite build` through a preview server) only renders public pages, which
+      // never touch remote bindings (AI). Keeping them local there means CI needs no Cloudflare
+      // credentials (ADR-0005). `vite dev` still uses the real AI binding.
+      remoteBindings: !isPreview,
     }),
     tailwindcss(),
     tanstackStart({
@@ -44,6 +31,5 @@ export default defineConfig({
       pages: [{ path: '/' }, { path: '/zh' }],
     }),
     react({ compiler: true }),
-    exitAfterBuild,
   ],
-})
+}))
