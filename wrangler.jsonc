@@ -18,8 +18,7 @@
     {
       "binding": "DB",
       "database_name": "lab",
-      // Replace with the id printed by `wrangler d1 create lab`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fe5aea84-3a0a-44da-ac5e-d7f8e1b40272",
       "migrations_dir": "drizzle",
     },
   ],
