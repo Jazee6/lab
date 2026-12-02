@@ -1,4 +1,12 @@
-import { openSession, openSignal, randomId, sealSignal, type SessionCrypto } from './crypto'
+import {
+  openSession,
+  openSignal,
+  randomId,
+  safetyCode,
+  sdpFingerprint,
+  sealSignal,
+  type SessionCrypto,
+} from './crypto'
 import { type Channel, type Transfer, TransferEngine } from './engine'
 import type { Selection } from './paths'
 import {
@@ -35,6 +43,8 @@ export type Route = 'direct' | 'relay'
 export type DropState = {
   status: LinkStatus
   route: Route | null
+  /** The current Connection's Safety Code, once its data channel is open. */
+  safetyCode: string | null
   transfers: Transfer[]
 }
 
@@ -77,6 +87,8 @@ export class DropClient {
   readonly #listeners = new Set<() => void>()
   readonly #engine: TransferEngine
   #session: SessionCrypto | null = null
+  /** One DTLS certificate per page, so the Safety Code survives reconnects. */
+  #certificate: RTCCertificate | null = null
   #peerId = ''
   #socket: WebSocket | null = null
   #socketOpen = false
@@ -86,6 +98,7 @@ export class DropClient {
   #conn: Connection | null = null
   #channelOpen = false
   #route: Route | null = null
+  #safetyCode: string | null = null
   #running = false
   #generation = 0
   #attempt = 0
@@ -93,7 +106,7 @@ export class DropClient {
   #ping: ReturnType<typeof setInterval> | undefined
   #iceRefresh: ReturnType<typeof setInterval> | undefined
   #signals = Promise.resolve()
-  #state: DropState = { status: 'connecting', route: null, transfers: [] }
+  #state: DropState = { status: 'connecting', route: null, safetyCode: null, transfers: [] }
   #progressTimer: ReturnType<typeof setTimeout> | undefined
   #onRateLimited: () => void
 
@@ -121,8 +134,13 @@ export class DropClient {
     const generation = ++this.#generation
     window.addEventListener('online', this.#wake)
     document.addEventListener('visibilitychange', this.#wake)
-    void openSession(this.#sessionKey).then((session) => {
+    const certificate = RTCPeerConnection.generateCertificate({
+      name: 'ECDSA',
+      namedCurve: 'P-256',
+    } as EcKeyGenParams).catch(() => null)
+    void Promise.all([openSession(this.#sessionKey), certificate]).then(([session, cert]) => {
       this.#session = session
+      this.#certificate ??= cert
       if (this.#running && generation === this.#generation) this.#connect()
     })
   }
@@ -270,7 +288,8 @@ export class DropClient {
 
   async #startPeer(id: string, initiator: boolean, iceServers: IceServer[]) {
     this.#closePeer()
-    const pc = new RTCPeerConnection({ iceServers })
+    const certificates = this.#certificate ? [this.#certificate] : undefined
+    const pc = new RTCPeerConnection({ iceServers, certificates })
     const conn: Connection = { id, pc, channel: null, candidates: [], remoteSet: false }
     this.#conn = conn
     let grace: ReturnType<typeof setTimeout> | undefined
@@ -339,6 +358,7 @@ export class DropClient {
       this.#channelOpen = true
       this.#engine.attach(channelOf(conn.pc, dc))
       void this.#detectRoute(conn)
+      void this.#deriveSafetyCode(conn)
       clearInterval(this.#iceRefresh)
       this.#iceRefresh = setInterval(() => this.#signal({ type: 'ice' }), ICE_REFRESH_MS)
       this.#emit()
@@ -371,6 +391,16 @@ export class DropClient {
     }
   }
 
+  async #deriveSafetyCode(conn: Connection) {
+    const local = sdpFingerprint(conn.pc.localDescription?.sdp ?? '')
+    const remote = sdpFingerprint(conn.pc.remoteDescription?.sdp ?? '')
+    if (!local || !remote) return
+    const code = await safetyCode(local, remote)
+    if (this.#conn !== conn) return
+    this.#safetyCode = code
+    this.#emit()
+  }
+
   /** Asks the Durable Object for a fresh Connection; both Peers get a new `ready`. */
   #restart() {
     this.#closePeer()
@@ -388,6 +418,7 @@ export class DropClient {
     this.#conn = null
     this.#channelOpen = false
     this.#route = null
+    this.#safetyCode = null
     clearInterval(this.#iceRefresh)
     this.#engine.detach()
     conn.channel?.close()
@@ -417,6 +448,7 @@ export class DropClient {
     this.#state = {
       status: this.#status(),
       route: this.#route,
+      safetyCode: this.#safetyCode,
       transfers: this.#engine.transfers.map((t) => ({ ...t })),
     }
     for (const listener of this.#listeners) listener()

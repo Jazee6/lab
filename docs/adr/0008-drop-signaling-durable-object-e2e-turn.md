@@ -20,5 +20,6 @@ SDP 和 ICE candidate 都先用信令密钥加密，再交给 DO 转发。WebRTC
 - 需要在 `wrangler.jsonc` 里新增 DO 绑定和对应的 migration，并新增 TURN 的 key ID 和 API token secret。
 - TURN 凭据 TTL 为 1 小时，凭据过期后正在使用的中继会被断开。所以连接期间 Peer 每 40 分钟向 DO 申请一次新凭据，并通过 `setConfiguration()` 换上；万一中继还是断了，断点续传会接上。
 - TURN 中继流量每月超过 1000 GB 会产生费用。防滥用靠三点：凭据只在配对成功后签发、凭据 TTL 很短、每个 IP 建立连接和申请凭据共用 `RATE_LIMITER` 的 `drop:<ip>` 额度。
+- 知道 Session Key 的任何人都能进入 Session（比如拿到旧链接的人）。连接后两端显示由双方 DTLS 指纹派生的 6 位 Safety Code，用户对一眼即可确认对方身份；每个页面只生成一张证书，所以同一对页面重连后安全码不变。
 - Lab 无法得知传了什么，也无法审核内容。
 - 和 clipboard 一样，WebSocket 入口必须在 `src/server.ts` 里、TanStack Start 之前处理，并且只能 import `src/entries/drop/worker.ts`。

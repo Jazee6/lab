@@ -7,6 +7,8 @@ import {
   openSignal,
   randomId,
   routeIdFor,
+  safetyCode,
+  sdpFingerprint,
   sealSignal,
   sessionKeyFromInput,
 } from './crypto'
@@ -60,5 +62,24 @@ describe('signals', () => {
     const sealed = await sealSignal(session, 'peer-a', 'x')
     const flipped = sealed.ct[0] === 'A' ? 'B' : 'A'
     expect(await openSignal(session, { ...sealed, ct: flipped + sealed.ct.slice(1) })).toBeNull()
+  })
+})
+
+describe('Safety Code', () => {
+  const fa = 'sha-256 ab:cd:ef'
+  const fb = 'sha-256 01:23:45'
+  test('is six digits and the same on both Peers', async () => {
+    const code = await safetyCode(fa, fb)
+    expect(code).toMatch(/^\d{6}$/)
+    expect(await safetyCode(fb, fa)).toBe(code)
+  })
+  test('changes when either certificate does', async () => {
+    expect(await safetyCode(fa, 'sha-256 01:23:46')).not.toBe(await safetyCode(fa, fb))
+  })
+  test('reads the fingerprint from an SDP', () => {
+    const sdp =
+      'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\na=fingerprint:sha-256 AB:CD:EF\r\na=setup:actpass\r\n'
+    expect(sdpFingerprint(sdp)).toBe('sha-256 ab:cd:ef')
+    expect(sdpFingerprint('v=0\r\n')).toBeNull()
   })
 })

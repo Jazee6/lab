@@ -60,6 +60,10 @@ _Avoid_: client, device, 对端
 两个 Peer 同时在线并已直接（或经中继）连通的一段时间；任一方离开即结束，Session 仍在。
 _Avoid_: session, link, 连线
 
+**Safety Code**:
+一个 Connection 期间两个 Peer 上同时显示的一串短数字；两边一致，才说明双方连上的是彼此，而不是别的持有 Session Key 的人或中间人。
+_Avoid_: 验证码, PIN, 配对码, fingerprint
+
 **Transfer**:
 一个文件或一个文件夹从一个 Peer 到另一个 Peer 的一次传输，须经接收方确认后才开始；Connection 中断时暂停，重连后从断点继续，任一方离开页面则作废。
 _Avoid_: upload, send, job, 任务

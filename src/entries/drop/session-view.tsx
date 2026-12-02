@@ -406,6 +406,15 @@ function SharePanel({ state, onNewSession }: { state: DropState; onNewSession: (
         </Badge>
         <p className="text-muted-foreground text-xs">{m.drop__share_note()}</p>
       </div>
+      {connected && state.safetyCode && (
+        <div className="flex flex-col gap-1">
+          <p className="text-muted-foreground text-xs">{m.drop__safety_code()}</p>
+          <p className="font-mono text-2xl font-semibold tracking-widest tabular-nums">
+            {state.safetyCode.slice(0, 3)} {state.safetyCode.slice(3)}
+          </p>
+          <p className="text-muted-foreground text-xs">{m.drop__safety_code_note()}</p>
+        </div>
+      )}
       <Button variant="ghost" onClick={onNewSession}>
         <PlusIcon data-icon="inline-start" />
         {m.drop__new_session()}

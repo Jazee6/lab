@@ -161,6 +161,8 @@
   "drop__status_replaced_description": "This session is now in use in another tab.",
   "drop__route_direct": "Connected directly",
   "drop__route_relay": "Connected via relay",
+  "drop__safety_code": "Safety code",
+  "drop__safety_code_note": "You are connected to your other device only if it shows the same code.",
   "drop__connected": "Connected",
   "drop__not_connected": "Not connected",
   "drop__dropzone_title": "Drop files or folders here",

@@ -41,6 +41,25 @@ export function sessionKeyFromInput(input: string): string | null {
   return isSessionKey(candidate) ? candidate : null
 }
 
+/** The DTLS fingerprint an SDP commits to, e.g. "sha-256 ab:cd:…", or null. */
+export function sdpFingerprint(sdp: string): string | null {
+  const match = /^a=fingerprint:(\S+ [0-9A-Fa-f:]+)\s*$/m.exec(sdp)
+  return match?.[1] ? match[1].toLowerCase() : null
+}
+
+/**
+ * The Safety Code of a Connection: six digits from both DTLS fingerprints, in either order.
+ * Both Peers see the same code only if each holds the certificate the other one negotiated with.
+ */
+export async function safetyCode(a: string, b: string): Promise<string> {
+  const [x, y] = [a, b].toSorted()
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', encoder.encode(`lab/drop/safety-code\n${x}\n${y}`)),
+  )
+  const n = new DataView(digest.buffer).getUint32(0)
+  return String(n % 1_000_000).padStart(6, '0')
+}
+
 /** Locates the Session's Durable Object; the only value in the socket URL, so it may be logged. */
 export async function routeIdFor(sessionId: string): Promise<string> {
   const digest = await crypto.subtle.digest(

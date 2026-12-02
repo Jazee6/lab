@@ -161,6 +161,8 @@
   "drop__status_replaced_description": "这个会话已在另一个标签页中使用。",
   "drop__route_direct": "已直连",
   "drop__route_relay": "已通过中继连接",
+  "drop__safety_code": "安全码",
+  "drop__safety_code_note": "另一台设备上显示相同的数字，才说明连上的是它。",
   "drop__connected": "已连接",
   "drop__not_connected": "未连接",
   "drop__dropzone_title": "拖放文件或文件夹到这里",
