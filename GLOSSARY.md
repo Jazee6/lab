@@ -42,6 +42,28 @@ _Avoid_: token, password, 房间码
 Board 中的一条纯文本记录，按写入时间排列；Board 只保留最近的若干条。
 _Avoid_: item, entry, paste, 片段
 
+## Drop
+
+**Session**:
+由一个 Session Key 标识的长期配对位，任何时刻最多容纳两个 Peer；可以反复使用，Lab 不保存其中传过的任何东西。
+_Avoid_: room, line, 房间, 通话
+
+**Session Key**:
+标识并授权进入一个 Session 的不可猜测的长随机码，只在持有者之间传递，Lab 本身不知道它；知道它就能进入该 Session。
+_Avoid_: token, password, 配对码
+
+**Peer**:
+Session 中的一台设备，可以向另一个 Peer 发起 Transfer，也可以接收 Transfer。
+_Avoid_: client, device, 对端
+
+**Connection**:
+两个 Peer 同时在线并已直接（或经中继）连通的一段时间；任一方离开即结束，Session 仍在。
+_Avoid_: session, link, 连线
+
+**Transfer**:
+一个文件或一个文件夹从一个 Peer 到另一个 Peer 的一次传输，须经接收方确认后才开始；Connection 中断时暂停，重连后从断点继续，任一方离开页面则作废。
+_Avoid_: upload, send, job, 任务
+
 ## Visibility
 
 **Owner**:

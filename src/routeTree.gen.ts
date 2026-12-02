@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ClipboardRouteImport } from './routes/clipboard'
+import { Route as DropRouteImport } from './routes/drop'
 import { Route as HelloRouteImport } from './routes/hello'
 import { Route as QrCodeRouteImport } from './routes/qr-code'
 import { Route as PIndexRouteImport } from './routes/p/index'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const ClipboardRoute = ClipboardRouteImport.update({
   id: '/clipboard',
   path: '/clipboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DropRoute = DropRouteImport.update({
+  id: '/drop',
+  path: '/drop',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelloRoute = HelloRouteImport.update({
@@ -44,6 +50,7 @@ const PIndexRoute = PIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/clipboard': typeof ClipboardRoute
+  '/drop': typeof DropRoute
   '/hello': typeof HelloRoute
   '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/clipboard': typeof ClipboardRoute
+  '/drop': typeof DropRoute
   '/hello': typeof HelloRoute
   '/qr-code': typeof QrCodeRoute
   '/p': typeof PIndexRoute
@@ -59,21 +67,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/clipboard': typeof ClipboardRoute
+  '/drop': typeof DropRoute
   '/hello': typeof HelloRoute
   '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clipboard' | '/hello' | '/qr-code' | '/p/'
+  fullPaths: '/' | '/clipboard' | '/drop' | '/hello' | '/qr-code' | '/p/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clipboard' | '/hello' | '/qr-code' | '/p'
-  id: '__root__' | '/' | '/clipboard' | '/hello' | '/qr-code' | '/p/'
+  to: '/' | '/clipboard' | '/drop' | '/hello' | '/qr-code' | '/p'
+  id: '__root__' | '/' | '/clipboard' | '/drop' | '/hello' | '/qr-code' | '/p/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ClipboardRoute: typeof ClipboardRoute
+  DropRoute: typeof DropRoute
   HelloRoute: typeof HelloRoute
   QrCodeRoute: typeof QrCodeRoute
   PIndexRoute: typeof PIndexRoute
@@ -93,6 +103,13 @@ declare module '@tanstack/react-router' {
       path: '/clipboard'
       fullPath: '/clipboard'
       preLoaderRoute: typeof ClipboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drop': {
+      id: '/drop'
+      path: '/drop'
+      fullPath: '/drop'
+      preLoaderRoute: typeof DropRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hello': {
@@ -122,6 +139,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ClipboardRoute: ClipboardRoute,
+  DropRoute: DropRoute,
   HelloRoute: HelloRoute,
   QrCodeRoute: QrCodeRoute,
   PIndexRoute: PIndexRoute,

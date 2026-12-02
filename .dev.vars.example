@@ -1,2 +1,6 @@
 # Copy to .dev.vars for local development (gitignored).
 # Third-party API keys go here locally and into `wrangler secret put` in production.
+
+# drop: Cloudflare Realtime TURN key (optional; without it Peers use STUN only).
+# TURN_KEY_ID=
+# TURN_KEY_API_TOKEN=

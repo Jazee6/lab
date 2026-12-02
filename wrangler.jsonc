@@ -25,9 +25,15 @@
   ],
   "ai": { "binding": "AI" },
   "durable_objects": {
-    "bindings": [{ "name": "CLIPBOARD_BOARD", "class_name": "ClipboardBoard" }],
+    "bindings": [
+      { "name": "CLIPBOARD_BOARD", "class_name": "ClipboardBoard" },
+      { "name": "DROP_SESSION", "class_name": "DropSession" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClipboardBoard"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ClipboardBoard"] },
+    { "tag": "v2", "new_sqlite_classes": ["DropSession"] },
+  ],
   "ratelimits": [
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
   ],
