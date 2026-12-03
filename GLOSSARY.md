@@ -68,6 +68,16 @@ _Avoid_: 验证码, PIN, 配对码, fingerprint
 一个文件或一个文件夹从一个 Peer 到另一个 Peer 的一次传输，须经接收方确认后才开始；Connection 中断时暂停，重连后从断点继续，任一方离开页面则作废。
 _Avoid_: upload, send, job, 任务
 
+## Built-in AI
+
+**Capability**:
+浏览器内置模型对外提供的一种能力（如 Prompt、Writer、Translator），在 Built-in AI 中各占一个视图，由浏览器在本机运行。
+_Avoid_: API, tool, feature, 模式, 工具
+
+**Conversation**:
+Prompt Capability 中的一段多轮对话，连同附件保存在本机，可随时恢复继续。
+_Avoid_: chat, thread, session, 会话
+
 ## Visibility
 
 **Owner**:
