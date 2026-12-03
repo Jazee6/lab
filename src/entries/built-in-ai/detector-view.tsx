@@ -1,7 +1,9 @@
+import { LanguagesIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@/shared/ui/empty'
 import { Field, FieldLabel } from '@/shared/ui/field'
 import { Progress, ProgressLabel, ProgressValue } from '@/shared/ui/progress'
 import { Textarea } from '@/shared/ui/textarea'
@@ -72,6 +74,8 @@ function Detector() {
     }
   }, [text])
 
+  const shown = text.trim() ? results : []
+
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Field>
@@ -87,22 +91,33 @@ function Detector() {
           onChange={(e) => setText(e.target.value)}
         />
       </Field>
-      <ol className="flex flex-col gap-4" aria-live="polite">
-        {(text.trim() ? results : []).map((r) => {
-          const code = r.detectedLanguage!
-          const percent = Math.round((r.confidence ?? 0) * 100)
-          return (
-            <li key={code}>
-              <Progress value={percent}>
-                <ProgressLabel>
-                  {code === 'und' ? m.built_in_ai__undetermined() : languageName(code, locale)}
-                </ProgressLabel>
-                <ProgressValue />
-              </Progress>
-            </li>
-          )
-        })}
-      </ol>
+      {shown.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <LanguagesIcon />
+            </EmptyMedia>
+            <EmptyDescription>{m.built_in_ai__detector_empty()}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ol className="flex flex-col gap-4" aria-live="polite">
+          {shown.map((r) => {
+            const code = r.detectedLanguage!
+            const percent = Math.round((r.confidence ?? 0) * 100)
+            return (
+              <li key={code}>
+                <Progress value={percent}>
+                  <ProgressLabel>
+                    {code === 'und' ? m.built_in_ai__undetermined() : languageName(code, locale)}
+                  </ProgressLabel>
+                  <ProgressValue />
+                </Progress>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </div>
   )
 }

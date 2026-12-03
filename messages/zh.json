@@ -301,5 +301,9 @@
   "built_in_ai__untitled": "未命名",
   "built_in_ai__writer_input": "写什么",
   "built_in_ai__writer_placeholder": "例如：一段感谢团队按时上线的简短留言",
-  "built_in_ai__scroll_to_end": "滚动到最新"
+  "built_in_ai__scroll_to_end": "滚动到最新",
+  "built_in_ai__capability": "能力",
+  "built_in_ai__settings": "设置",
+  "built_in_ai__thinking": "思考中…",
+  "built_in_ai__detector_empty": "输入文字即可检测语言"
 }

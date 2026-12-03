@@ -48,7 +48,7 @@ describe('toInitialPrompts', () => {
   const values = new Map<string, LanguageModelMessageValue>([['a2', buffer]])
 
   test('puts the system prompt first and keeps attachments before text', () => {
-    expect(toInitialPrompts({ systemPrompt: ' Be brief. ', messages }, values)).toEqual([
+    expect(toInitialPrompts(' Be brief. ', messages, values)).toEqual([
       { role: 'system', content: 'Be brief.' },
       {
         role: 'user',
@@ -63,7 +63,7 @@ describe('toInitialPrompts', () => {
   })
 
   test('omits an empty system prompt', () => {
-    expect(toInitialPrompts({ systemPrompt: '  ', messages: [messages[1]!] }, values)).toEqual([
+    expect(toInitialPrompts('  ', [messages[1]!], values)).toEqual([
       { role: 'assistant', content: 'A cat.' },
     ])
   })

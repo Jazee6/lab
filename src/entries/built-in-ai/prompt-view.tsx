@@ -6,7 +6,6 @@ import { Alert, AlertAction, AlertDescription } from '@/shared/ui/alert'
 import { Bubble, BubbleContent } from '@/shared/ui/bubble'
 import { Button } from '@/shared/ui/button'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/shared/ui/drawer'
-import { Field, FieldLabel } from '@/shared/ui/field'
 import { Message, MessageContent } from '@/shared/ui/message'
 import {
   MessageScroller,
@@ -16,8 +15,6 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/shared/ui/message-scroller'
-import { Spinner } from '@/shared/ui/spinner'
-import { Textarea } from '@/shared/ui/textarea'
 import { toast } from '@/shared/ui/toast'
 
 import { checkLanguage, isSupported, useAvailability, useDownload } from './availability'
@@ -37,15 +34,12 @@ import {
   toPromptMessage,
 } from './conversation'
 import { ConversationList } from './conversation-list'
-import {
-  LanguageFallbackAlert,
-  LanguageSelect,
-  type ModelLanguage,
-  useModelLanguage,
-} from './language'
+import { LanguageFallbackAlert, type ModelLanguage, useModelLanguage } from './language'
 import { Markdown } from './markdown'
 import { ModelGate } from './model-gate'
+import { PromptSettings } from './prompt-settings'
 import { isAbort, readText } from './stream'
+import { useSystemPrompt } from './system-prompt'
 import { useConversations } from './use-conversations'
 
 const textIO = (language: string) => ({
@@ -86,7 +80,13 @@ export function PromptView({ onModelChange }: { onModelChange: () => void }) {
   )
 }
 
-type Live = { id: string; language: string; kinds: AttachmentKind[]; session: LanguageModel }
+type Live = {
+  id: string
+  language: string
+  system: string
+  kinds: AttachmentKind[]
+  session: LanguageModel
+}
 type Problem = 'too_long' | 'overflow'
 
 function Chat({ language, model }: { language: string; model: ModelLanguage }) {
@@ -99,6 +99,7 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [kinds, setKinds] = useState<AttachmentKind[]>([])
   const [listOpen, setListOpen] = useState(false)
+  const [systemPrompt, setSystemPrompt] = useSystemPrompt()
   const live = useRef<Live | null>(null)
   const abort = useRef<AbortController | null>(null)
   const busy = pending !== null
@@ -141,11 +142,13 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
     needed: AttachmentKind[],
   ): Promise<LanguageModel> {
     const current = live.current
-    // A session belongs to one Conversation in one language and expects every input kind it gets.
+    // A session belongs to one Conversation, language and system prompt, and expects every input
+    // kind it gets.
     if (
       current &&
       current.id === history.id &&
       current.language === language &&
+      current.system === systemPrompt &&
       needed.every((k) => current.kinds.includes(k))
     ) {
       return current.session
@@ -153,12 +156,16 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
     dropSession()
     const io = textIO(language)
     const session = await LanguageModel.create({
-      initialPrompts: toInitialPrompts(history, await resolveValues(history.messages)),
+      initialPrompts: toInitialPrompts(
+        systemPrompt,
+        history.messages,
+        await resolveValues(history.messages),
+      ),
       expectedInputs: [...io.expectedInputs, ...needed.map((type) => ({ type }))],
       expectedOutputs: io.expectedOutputs,
     })
     session.addEventListener('contextoverflow', () => setProblem('overflow'))
-    live.current = { id: history.id, language, kinds: needed, session }
+    live.current = { id: history.id, language, system: systemPrompt, kinds: needed, session }
     return session
   }
 
@@ -234,9 +241,9 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
   )
 
   return (
-    <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="hidden max-h-[calc(100dvh-14rem)] overflow-y-auto md:block">{list}</aside>
-      <section className="flex h-[calc(100dvh-14rem)] min-h-[28rem] flex-col gap-3">
+    <div className="grid h-[calc(100dvh-11.5rem)] min-h-[28rem] grid-rows-[minmax(0,1fr)] gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+      <aside className="hidden min-h-0 md:flex md:flex-col">{list}</aside>
+      <section className="flex min-h-0 flex-col gap-3">
         <div className="flex min-h-8 items-center gap-2">
           <Drawer open={listOpen} onOpenChange={setListOpen}>
             <DrawerTrigger
@@ -255,17 +262,12 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
               <DrawerHeader>
                 <DrawerTitle>{m.built_in_ai__conversations()}</DrawerTitle>
               </DrawerHeader>
-              <div className="overflow-y-auto p-4">{list}</div>
+              <div className="flex max-h-[60dvh] flex-col p-4">{list}</div>
             </DrawerContent>
           </Drawer>
           <h2 className="truncate font-medium">
             {active.title || m.built_in_ai__new_conversation()}
           </h2>
-          {usage && (
-            <div className="ms-auto">
-              <ContextMeter used={usage.used} window={usage.window} />
-            </div>
-          )}
         </div>
         <LanguageFallbackAlert model={model} />
         {problem && (
@@ -281,30 +283,22 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
           </Alert>
         )}
         <div className="min-h-0 flex-1">
-          {active.messages.length === 0 && !busy ? (
-            <div className="flex flex-col gap-4">
-              <Field>
-                <FieldLabel htmlFor="prompt-system">{m.built_in_ai__system_prompt()}</FieldLabel>
-                <Textarea
-                  id="prompt-system"
-                  rows={3}
-                  className="max-h-48"
-                  placeholder={m.built_in_ai__system_prompt_placeholder()}
-                  value={draft.systemPrompt}
-                  onChange={(e) => setDraft((d) => ({ ...d, systemPrompt: e.target.value }))}
-                />
-              </Field>
-              <div className="max-w-48">
-                <LanguageSelect id="prompt-language" model={model} />
-              </div>
-            </div>
-          ) : (
+          {(active.messages.length > 0 || busy) && (
             <Thread conversation={active} pending={pending} />
           )}
         </div>
         <Composer
           kinds={kinds}
           busy={busy}
+          tools={
+            <PromptSettings
+              model={model}
+              systemPrompt={systemPrompt}
+              locked={busy}
+              onSystemPromptChange={setSystemPrompt}
+            />
+          }
+          status={usage && <ContextMeter used={usage.used} window={usage.window} />}
           onSend={(text, attachments) => void send(text, attachments)}
           onStop={() => abort.current?.abort()}
         />
@@ -319,11 +313,6 @@ function Thread({ conversation, pending }: { conversation: Conversation; pending
       <MessageScroller>
         <MessageScrollerViewport>
           <MessageScrollerContent className="gap-6" aria-busy={pending !== null}>
-            {conversation.systemPrompt.trim() && (
-              <p className="text-muted-foreground text-xs whitespace-pre-wrap">
-                {m.built_in_ai__system_prompt()}: {conversation.systemPrompt.trim()}
-              </p>
-            )}
             {conversation.messages.map((message) =>
               message.role === 'user' ? (
                 <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor>
@@ -365,7 +354,11 @@ function Thread({ conversation, pending }: { conversation: Conversation; pending
               <MessageScrollerItem messageId="pending">
                 <Message>
                   <MessageContent>
-                    {pending ? <Markdown streaming>{pending}</Markdown> : <Spinner />}
+                    {pending ? (
+                      <Markdown streaming>{pending}</Markdown>
+                    ) : (
+                      <span className="shimmer text-sm">{m.built_in_ai__thinking()}</span>
+                    )}
                   </MessageContent>
                 </Message>
               </MessageScrollerItem>

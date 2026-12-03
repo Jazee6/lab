@@ -301,5 +301,9 @@
   "built_in_ai__untitled": "Untitled",
   "built_in_ai__writer_input": "What to write",
   "built_in_ai__writer_placeholder": "e.g. A short note thanking the team for shipping on time",
-  "built_in_ai__scroll_to_end": "Scroll to latest"
+  "built_in_ai__scroll_to_end": "Scroll to latest",
+  "built_in_ai__capability": "Capability",
+  "built_in_ai__settings": "Settings",
+  "built_in_ai__thinking": "Thinking…",
+  "built_in_ai__detector_empty": "Type some text to detect its language"
 }

@@ -1,7 +1,7 @@
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { Button } from '@/shared/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/shared/ui/hover-card'
+import { InputGroupButton } from '@/shared/ui/input-group'
 import { Progress } from '@/shared/ui/progress'
 
 /** How much of the session's context window the Conversation uses. */
@@ -10,7 +10,11 @@ export function ContextMeter({ used, window }: { used: number; window: number })
   const format = new Intl.NumberFormat(getLocale(), { notation: 'compact' })
   return (
     <HoverCard>
-      <HoverCardTrigger delay={10} closeDelay={100} render={<Button variant="outline" size="sm" />}>
+      <HoverCardTrigger
+        delay={10}
+        closeDelay={100}
+        render={<InputGroupButton size="xs" variant="ghost" />}
+      >
         {m.built_in_ai__context_percent({ percent })}
       </HoverCardTrigger>
       <HoverCardContent className="flex w-64 flex-col gap-3">

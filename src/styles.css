@@ -132,5 +132,7 @@
   }
   html {
     @apply font-sans;
+    /* Thumb only, on a transparent track; inherited by every scroll container. */
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
   }
 }

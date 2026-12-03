@@ -13,7 +13,6 @@ export type StoredMessage = {
 export type Conversation = {
   id: string
   title: string
-  systemPrompt: string
   messages: StoredMessage[]
   createdAt: number
   updatedAt: number
@@ -25,7 +24,6 @@ export function newConversation(now: number): Conversation {
   return {
     id: crypto.randomUUID(),
     title: '',
-    systemPrompt: '',
     messages: [],
     createdAt: now,
     updatedAt: now,
@@ -80,10 +78,11 @@ export function toPromptMessage(
 
 /** The system prompt and history to recreate a session that continues the Conversation. */
 export function toInitialPrompts(
-  conversation: Pick<Conversation, 'systemPrompt' | 'messages'>,
+  systemPrompt: string,
+  messages: readonly StoredMessage[],
   values: AttachmentValues,
 ): LanguageModelCreateOptions['initialPrompts'] {
-  const history = conversation.messages.map((m) => toPromptMessage(m, values))
-  const system = conversation.systemPrompt.trim()
+  const history = messages.map((m) => toPromptMessage(m, values))
+  const system = systemPrompt.trim()
   return system ? [{ role: 'system', content: system }, ...history] : history
 }

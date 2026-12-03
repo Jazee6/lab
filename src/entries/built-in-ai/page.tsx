@@ -5,8 +5,15 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { PageTitle } from '@/shared/components/page-title'
 import { cn } from '@/shared/lib/utils'
 import { entryIcons } from '@/shared/registry/icons'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 import { navStatus, type Status } from './availability'
 import { CAPABILITIES, type Capability, CAPABILITY_NAME } from './capabilities'
@@ -79,31 +86,51 @@ export function BuiltInAiPage({
 }) {
   const { statuses, refresh } = useNavStatuses()
   const isClient = useIsClient()
+  const label = (c: Capability) => {
+    const status = statuses[c] ?? 'checking'
+    return (
+      <>
+        <span
+          aria-hidden
+          className={cn('size-1.5 shrink-0 self-center rounded-full', DOT[status])}
+        />
+        {CAPABILITY_NAME[c]}
+        <span className="sr-only">{STATUS_LABEL[status]()}</span>
+      </>
+    )
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
-      <PageTitle title={entry.title[getLocale()]} icon={entryIcons[entry.icon]} />
-      <Tabs value={capability} onValueChange={(v) => onCapabilityChange(v as Capability)}>
-        <TabsList className="max-w-full justify-start overflow-x-auto">
-          {CAPABILITIES.map((c) => {
-            const status = statuses[c] ?? 'checking'
-            return (
-              <TabsTrigger key={c} value={c}>
-                <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', DOT[status])} />
-                {CAPABILITY_NAME[c]}
-                <span className="sr-only">{STATUS_LABEL[status]()}</span>
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-        <TabsContent value={capability} className="pt-4">
-          {isClient ? (
-            <CapabilityView key={capability} capability={capability} onModelChange={refresh} />
-          ) : (
-            <Skeleton className="h-80 w-full rounded-3xl" />
-          )}
-        </TabsContent>
-      </Tabs>
+      <PageTitle
+        title={entry.title[getLocale()]}
+        icon={entryIcons[entry.icon]}
+        action={
+          <Select
+            items={CAPABILITIES.map((c) => ({ value: c, label: CAPABILITY_NAME[c] }))}
+            value={capability}
+            onValueChange={(c) => c && onCapabilityChange(c)}
+          >
+            <SelectTrigger aria-label={m.built_in_ai__capability()} className="min-w-44">
+              <SelectValue>{(c: Capability) => label(c)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end" alignItemWithTrigger={false}>
+              <SelectGroup>
+                {CAPABILITIES.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {label(c)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        }
+      />
+      {isClient ? (
+        <CapabilityView key={capability} capability={capability} onModelChange={refresh} />
+      ) : (
+        <Skeleton className="h-80 w-full rounded-3xl" />
+      )}
     </div>
   )
 }

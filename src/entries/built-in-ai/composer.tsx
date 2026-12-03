@@ -1,5 +1,5 @@
 import { ArrowUpIcon, AudioLinesIcon, PaperclipIcon, SquareIcon, XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
 import {
@@ -29,11 +29,17 @@ export function Composer({
   busy,
   onSend,
   onStop,
+  tools,
+  status,
 }: {
   kinds: readonly AttachmentKind[]
   busy: boolean
   onSend: (text: string, attachments: StoredAttachment[]) => void
   onStop: () => void
+  /** Buttons after the attach button, such as settings. */
+  tools?: ReactNode
+  /** Shown just before Send, such as the context meter. */
+  status?: ReactNode
 }) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<StoredAttachment[]>([])
@@ -134,36 +140,38 @@ export function Composer({
             <InputGroupButton
               type="button"
               size="icon-sm"
-              variant="outline"
+              variant="ghost"
               aria-label={m.built_in_ai__attach()}
               onClick={() => fileRef.current?.click()}
             >
               <PaperclipIcon />
             </InputGroupButton>
           )}
-          {busy ? (
-            <InputGroupButton
-              type="button"
-              size="icon-sm"
-              variant="default"
-              className="ms-auto"
-              aria-label={m.built_in_ai__stop()}
-              onClick={onStop}
-            >
-              <SquareIcon />
-            </InputGroupButton>
-          ) : (
-            <InputGroupButton
-              type="submit"
-              size="icon-sm"
-              variant="default"
-              className="ms-auto"
-              disabled={!canSend}
-              aria-label={m.built_in_ai__send()}
-            >
-              <ArrowUpIcon />
-            </InputGroupButton>
-          )}
+          {tools}
+          <div className="ms-auto flex items-center gap-1">
+            {status}
+            {busy ? (
+              <InputGroupButton
+                type="button"
+                size="icon-sm"
+                variant="default"
+                aria-label={m.built_in_ai__stop()}
+                onClick={onStop}
+              >
+                <SquareIcon />
+              </InputGroupButton>
+            ) : (
+              <InputGroupButton
+                type="submit"
+                size="icon-sm"
+                variant="default"
+                disabled={!canSend}
+                aria-label={m.built_in_ai__send()}
+              >
+                <ArrowUpIcon />
+              </InputGroupButton>
+            )}
+          </div>
         </InputGroupAddon>
       </InputGroup>
     </form>
