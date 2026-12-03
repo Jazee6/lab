@@ -7,3 +7,4 @@
 - [二维码](https://lab.vuiki.com/zh/qr-code) — 在浏览器中生成与识别二维码
 - [云剪贴板](https://lab.vuiki.com/zh/clipboard) — 跨设备同步文本，端到端加密
 - [文件直传](https://lab.vuiki.com/zh/drop) — 设备间点对点传文件，端到端加密
+- [内置 AI](https://lab.vuiki.com/zh/built-in-ai) — 试用浏览器内置的 AI API

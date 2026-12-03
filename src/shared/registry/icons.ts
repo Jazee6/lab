@@ -1,4 +1,4 @@
-import { ClipboardListIcon, type LucideIcon, QrCodeIcon, SendIcon } from 'lucide-react'
+import { ClipboardListIcon, CpuIcon, type LucideIcon, QrCodeIcon, SendIcon } from 'lucide-react'
 
 /**
  * Icons an Entry may use, keyed by Lucide name. Keyed by icon rather than slug,
@@ -7,6 +7,7 @@ import { ClipboardListIcon, type LucideIcon, QrCodeIcon, SendIcon } from 'lucide
  */
 export const entryIcons = {
   'clipboard-list': ClipboardListIcon,
+  cpu: CpuIcon,
   'qr-code': QrCodeIcon,
   send: SendIcon,
 } satisfies Record<string, LucideIcon>

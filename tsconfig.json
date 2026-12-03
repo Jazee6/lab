@@ -13,7 +13,7 @@
     "noFallthroughCasesInSwitch": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
-    "types": ["bun", "vite/client"],
+    "types": ["bun", "vite/client", "dom-chromium-ai"],
     "paths": {
       "@/*": ["./src/*"]
     }
