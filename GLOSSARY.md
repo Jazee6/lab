@@ -75,8 +75,14 @@ _Avoid_: upload, send, job, 任务
 _Avoid_: API, tool, feature, 模式, 工具
 
 **Conversation**:
-Prompt Capability 中的一段多轮对话，连同附件保存在本机，可随时恢复继续。
+与本机模型的一段多轮对话，连同附件保存在本机，可随时恢复继续；Built-in AI 的 Prompt Capability 与 Local LLM 各自保存自己的 Conversation。
 _Avoid_: chat, thread, session, 会话
+
+## Local LLM
+
+**Model**:
+Local LLM 精选清单中的一个模型，由页面自己下载并在本机运行，下载一次后缓存在本机；区别于 Built-in AI 中由浏览器提供的模型。
+_Avoid_: checkpoint, weights, 权重
 
 ## Visibility
 
