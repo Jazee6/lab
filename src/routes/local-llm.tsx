@@ -6,6 +6,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { entryHead } from '@/shared/seo/head'
 
 export const Route = createFileRoute('/local-llm')({
+  staticData: { wide: true },
   head: () => entryHead(entry, getLocale()),
   component: LocalLlmPage,
 })

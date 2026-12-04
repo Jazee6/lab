@@ -15,6 +15,7 @@ export const Route = createFileRoute('/built-in-ai')({
     const capability = parseCapability(search.capability)
     return capability && capability !== DEFAULT_CAPABILITY ? { capability } : {}
   },
+  staticData: { wide: true },
   head: () => entryHead(entry, getLocale()),
   component: BuiltInAiRoute,
 })

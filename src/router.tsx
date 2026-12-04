@@ -26,4 +26,8 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof getRouter>
   }
+  interface StaticDataRouteOption {
+    /** The page uses the wider max-w-5xl layout; the header widens to match. */
+    wide?: boolean
+  }
 }
