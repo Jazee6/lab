@@ -23,9 +23,10 @@ ADR-0011 只有一条推理路径（transformers.js）。现在扩展为三条�
 - 仍然只支持 WebGPU（ADR-0011）。即使 Model 小到 CPU 也跑得动，也不退回 WASM。
 - 所有 Task 共用一个 Worker，任何时候只加载一个 Model，切换 Task 或 Model 时先卸载旧的。
 - 所有 Model 的文件都缓存在 Cache API 里，列在同一个「已下载 Model」对话框中，可以删除。走 onnxruntime-web 和 ppu-paddle-ocr 的 Model 不能靠 transformers.js 自动缓存，需要 Entry 自己下载、写入缓存，再把文件交给运行时。
-- 接入前已在 WebGPU（Apple M 系列芯片，Chrome）上实测过，下面这些坑实现时要绕开：
+- 接入前已在 Apple M 系列芯片的 Chrome 上实测过（打包用的是 bun，不是应用里的 Vite），下面这些坑实现时要绕开：
   - GLM-OCR 的仓库配置没有声明外部数据文件，加载时要传 `use_external_data_format: true`。
   - Cohere Transcribe 要显式设置 `max_new_tokens`，否则输出会被截断。
   - SANA-Sprint 的文本编码器没有 attention mask，只传真实 token，再按 diffusers 的 `select_index` 取第 0 个 token 加上最后 299 个位置；token embedding 由 Entry 自己从 4-bit 表里反量化。
+  - PP-OCRv6 要用可移植的 `.onnx` 文件，不能用 ppu-paddle-ocr 预设的 `.ort` 文件。`.ort` 里有只在 CPU 上实现的内部算子，在 WebGPU 上建不了会话，ppu-paddle-ocr 会悄悄退回 CPU。
   - ppu-paddle-ocr 声明的 peer 依赖是 `onnxruntime-web@^1.23.2`，与 transformers.js 锁定的预发布版不匹配，npm 会报冲突，bun 能装上。
-  - ppu-paddle-ocr 引用 `onnxruntime-web` 主入口，transformers.js 引用 `onnxruntime-web/webgpu`，要用 Vite alias 把两者合成一份 ORT。
+  - ppu-paddle-ocr 引用 `onnxruntime-web` 主入口，transformers.js 引用 `onnxruntime-web/webgpu`，打算用 Vite alias 把两者合成一份 ORT。这一点还没验证，要在搭框架时先确认。
