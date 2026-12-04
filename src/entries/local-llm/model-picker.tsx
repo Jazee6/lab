@@ -32,22 +32,22 @@ export function ModelPicker({
     const model = findModel(id)!
     const build = buildFor(model, f16)
     return (
-      <>
+      <span className="flex w-full items-center gap-2">
         <span
           aria-hidden
           className={cn(
-            'size-1.5 shrink-0 self-center rounded-full',
+            'size-1.5 shrink-0 rounded-full',
             cached?.[id] ? 'bg-primary' : 'bg-muted-foreground/30',
           )}
         />
         {model.name}
-        <span className="text-muted-foreground ms-auto ps-2 text-xs">
+        <span className="text-muted-foreground ms-auto ps-2 text-xs tabular-nums">
           {build ? formatBytes(build.bytes, locale) : m.local_llm__needs_f16_short()}
         </span>
         <span className="sr-only">
           {cached?.[id] ? m.local_llm__downloaded() : m.local_llm__not_downloaded()}
         </span>
-      </>
+      </span>
     )
   }
   return (

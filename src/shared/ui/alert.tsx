@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import * as React from 'react'
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[align=center]:grid-cols-[minmax(0,1fr)_auto] has-data-[align=center]:gap-x-4 has-data-[align=corner]:pr-18 has-data-[slot=alert-action]:relative has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -59,11 +59,28 @@ function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) 
   )
 }
 
-function AlertAction({ className, ...props }: React.ComponentProps<'div'>) {
+const alertActionVariants = cva('', {
+  variants: {
+    align: {
+      corner: 'absolute top-2.5 right-3',
+      center: 'col-start-2 row-span-2 row-start-1 self-center',
+    },
+  },
+  defaultVariants: {
+    align: 'corner',
+  },
+})
+
+function AlertAction({
+  className,
+  align = 'corner',
+  ...props
+}: React.ComponentProps<'div'> & VariantProps<typeof alertActionVariants>) {
   return (
     <div
       data-slot="alert-action"
-      className={cn('absolute top-2.5 right-3', className)}
+      data-align={align}
+      className={cn(alertActionVariants({ align }), className)}
       {...props}
     />
   )

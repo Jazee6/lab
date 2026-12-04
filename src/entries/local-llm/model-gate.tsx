@@ -86,7 +86,7 @@ export function ModelGate({
           <span>{description}</span>
           {bar}
         </AlertDescription>
-        {action && <AlertAction>{action}</AlertAction>}
+        {action && <AlertAction align="center">{action}</AlertAction>}
       </Alert>
     )
   }

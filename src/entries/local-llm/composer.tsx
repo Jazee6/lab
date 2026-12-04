@@ -247,6 +247,7 @@ export function Composer({
               render={
                 <Toggle
                   size="sm"
+                  variant="solid"
                   pressed={thinking}
                   disabled={busy}
                   onPressedChange={onThinkingChange}

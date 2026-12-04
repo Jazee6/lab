@@ -21,7 +21,12 @@ export async function persistStorage(): Promise<void> {
 
 export function formatBytes(bytes: number, locale: string): string {
   const gb = bytes / 1e9
-  const format = (value: number, unit: string) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value) + ' ' + unit
-  return gb >= 1 ? format(gb, 'GB') : format(bytes / 1e6, 'MB')
+  const format = (value: number, unit: string, digits: number) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value) +
+    ' ' +
+    unit
+  return gb >= 1 ? format(gb, 'GB', 1) : format(bytes / 1e6, 'MB', 0)
 }
