@@ -2,6 +2,18 @@ import { ArrowDownIcon, MessageSquareIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
+import { BlobAudio, BlobImage } from '@/shared/ai/blob-media'
+import { ContextMeter } from '@/shared/ai/context-meter'
+import {
+  type AttachmentKind,
+  inputKinds,
+  newConversation,
+  type StoredAttachment,
+  titleFrom,
+} from '@/shared/ai/conversation'
+import { ConversationList } from '@/shared/ai/conversation-list'
+import { Markdown } from '@/shared/ai/markdown'
+import { useConversations } from '@/shared/ai/use-conversations'
 import { Alert, AlertAction, AlertDescription } from '@/shared/ui/alert'
 import { Bubble, BubbleContent } from '@/shared/ui/bubble'
 import { Button } from '@/shared/ui/button'
@@ -18,29 +30,20 @@ import {
 import { toast } from '@/shared/ui/toast'
 
 import { checkLanguage, isSupported, useAvailability, useDownload } from './availability'
-import { BlobAudio, BlobImage } from './blob-media'
 import { Composer } from './composer'
-import { ContextMeter } from './context-meter'
 import {
-  type AttachmentKind,
   type Conversation,
-  inputKinds,
-  newConversation,
   resolveValues,
-  type StoredAttachment,
   type StoredMessage,
-  titleFrom,
   toInitialPrompts,
   toPromptMessage,
 } from './conversation'
-import { ConversationList } from './conversation-list'
+import { conversationStore } from './conversation-store'
 import { LanguageFallbackAlert, type ModelLanguage, useModelLanguage } from './language'
-import { Markdown } from './markdown'
 import { ModelGate } from './model-gate'
 import { PromptSettings } from './prompt-settings'
 import { isAbort, readText } from './stream'
 import { useSystemPrompt } from './system-prompt'
-import { useConversations } from './use-conversations'
 
 const textIO = (language: string) => ({
   expectedInputs: [{ type: 'text' as const, languages: [language] }],
@@ -90,9 +93,9 @@ type Live = {
 type Problem = 'too_long' | 'overflow'
 
 function Chat({ language, model }: { language: string; model: ModelLanguage }) {
-  const { conversations, save, remove } = useConversations()
+  const { conversations, save, remove } = useConversations(conversationStore)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [draft, setDraft] = useState(() => newConversation(Date.now()))
+  const [draft, setDraft] = useState(() => newConversation<StoredMessage>(Date.now()))
   const active = conversations?.find((c) => c.id === activeId) ?? draft
   const [pending, setPending] = useState<string | null>(null)
   const [usage, setUsage] = useState<{ used: number; window: number } | null>(null)
@@ -219,7 +222,7 @@ function Chat({ language, model }: { language: string; model: ModelLanguage }) {
   function select(id: string | null) {
     dropSession()
     setActiveId(id)
-    if (id === null) setDraft(newConversation(Date.now()))
+    if (id === null) setDraft(newConversation<StoredMessage>(Date.now()))
     setUsage(null)
     setProblem(null)
     setListOpen(false)

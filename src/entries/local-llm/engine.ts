@@ -1,0 +1,101 @@
+import type { ChatMessage } from './conversation'
+import type { Build, Model } from './models'
+import type { ErrorCode, GenerateOptions, GenerateResult, Request, Response } from './protocol'
+
+export class EngineError extends Error {
+  constructor(
+    readonly code: ErrorCode,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+type Pending = {
+  resolve: (value: unknown) => void
+  reject: (error: EngineError) => void
+  onProgress?: (loaded: number, total: number) => void
+  onDelta?: (raw: string) => void
+}
+
+type Outgoing = Exclude<Request, { type: 'stop' }>
+/** A request before the engine numbers it. */
+type Draft = Outgoing extends infer R ? (R extends Outgoing ? Omit<R, 'id'> : never) : never
+
+/** The page's side of the inference worker: one worker, one loaded Model at a time. */
+class Engine {
+  private worker: Worker | null = null
+  private next = 1
+  private pending = new Map<number, Pending>()
+
+  private start(): Worker {
+    if (this.worker) return this.worker
+    const worker = new Worker(new URL('./inference.worker.ts', import.meta.url), { type: 'module' })
+    worker.addEventListener('message', (event: MessageEvent<Response>) => {
+      const message = event.data
+      const pending = this.pending.get(message.id)
+      if (!pending) return
+      if (message.type === 'progress') pending.onProgress?.(message.loaded, message.total)
+      else if (message.type === 'delta') pending.onDelta?.(message.raw)
+      else {
+        this.pending.delete(message.id)
+        if (message.type === 'result') pending.resolve(message.value)
+        else pending.reject(new EngineError(message.code, message.message))
+      }
+    })
+    worker.addEventListener('error', () => {
+      for (const p of this.pending.values()) p.reject(new EngineError('failed', 'Worker crashed'))
+      this.pending.clear()
+      this.worker = null
+    })
+    this.worker = worker
+    return worker
+  }
+
+  private call(
+    draft: Draft,
+    handlers: Pick<Pending, 'onProgress' | 'onDelta'> = {},
+  ): Promise<unknown> {
+    const worker = this.start()
+    const id = this.next++
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject, ...handlers })
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has no origin
+      worker.postMessage({ ...draft, id } as Outgoing)
+    })
+  }
+
+  /** Which of the builds are fully in the browser cache. */
+  async cached(builds: Build[]): Promise<boolean[]> {
+    return (await this.call({ type: 'cached', builds })) as boolean[]
+  }
+
+  /** Downloads the Model if needed and loads it onto the GPU, unloading any other. */
+  async load(model: Model, build: Build, onProgress: (loaded: number, total: number) => void) {
+    await this.call({ type: 'load', family: model.family, build }, { onProgress })
+  }
+
+  async generate(
+    system: string,
+    messages: ChatMessage[],
+    options: GenerateOptions,
+    onDelta: (raw: string) => void,
+  ): Promise<GenerateResult> {
+    return (await this.call(
+      { type: 'generate', system, messages, options },
+      { onDelta },
+    )) as GenerateResult
+  }
+
+  /** Ends the reply being written; `generate` then resolves with what it has. */
+  stop() {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has no origin
+    this.worker?.postMessage({ type: 'stop' } satisfies Request)
+  }
+
+  async remove(build: Build) {
+    await this.call({ type: 'remove', build })
+  }
+}
+
+export const engine = new Engine()

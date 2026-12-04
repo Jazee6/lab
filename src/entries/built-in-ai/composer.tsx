@@ -2,6 +2,12 @@ import { ArrowUpIcon, AudioLinesIcon, PaperclipIcon, SquareIcon, XIcon } from 'l
 import { type ReactNode, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
+import { BlobImage } from '@/shared/ai/blob-media'
+import {
+  type AttachmentKind,
+  attachmentKind,
+  type StoredAttachment,
+} from '@/shared/ai/conversation'
 import {
   Attachment,
   AttachmentAction,
@@ -17,9 +23,6 @@ import {
   InputGroupTextarea,
 } from '@/shared/ui/input-group'
 import { toast } from '@/shared/ui/toast'
-
-import { BlobImage } from './blob-media'
-import { type AttachmentKind, attachmentKind, type StoredAttachment } from './conversation'
 
 const ACCEPT: Record<AttachmentKind, string> = { image: 'image/*', audio: 'audio/*' }
 

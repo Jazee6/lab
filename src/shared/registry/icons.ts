@@ -1,4 +1,11 @@
-import { ClipboardListIcon, CpuIcon, type LucideIcon, QrCodeIcon, SendIcon } from 'lucide-react'
+import {
+  BrainCircuitIcon,
+  ClipboardListIcon,
+  CpuIcon,
+  type LucideIcon,
+  QrCodeIcon,
+  SendIcon,
+} from 'lucide-react'
 
 /**
  * Icons an Entry may use, keyed by Lucide name. Keyed by icon rather than slug,
@@ -6,6 +13,7 @@ import { ClipboardListIcon, CpuIcon, type LucideIcon, QrCodeIcon, SendIcon } fro
  * Add the icon here when a new Entry needs one.
  */
 export const entryIcons = {
+  'brain-circuit': BrainCircuitIcon,
   'clipboard-list': ClipboardListIcon,
   cpu: CpuIcon,
   'qr-code': QrCodeIcon,

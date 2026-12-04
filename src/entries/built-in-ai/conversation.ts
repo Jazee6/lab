@@ -1,52 +1,9 @@
-export type AttachmentKind = 'image' | 'audio'
+import type { BaseMessage, SavedConversation } from '@/shared/ai/conversation'
 
-export type StoredAttachment = { id: string; kind: AttachmentKind; name: string; blob: Blob }
-
-export type StoredMessage = {
-  id: string
-  role: 'user' | 'assistant'
-  text: string
-  attachments: StoredAttachment[]
-}
+export type StoredMessage = BaseMessage
 
 /** A Conversation as kept in IndexedDB, attachments included. */
-export type Conversation = {
-  id: string
-  title: string
-  messages: StoredMessage[]
-  createdAt: number
-  updatedAt: number
-}
-
-export const TITLE_MAX = 40
-
-export function newConversation(now: number): Conversation {
-  return {
-    id: crypto.randomUUID(),
-    title: '',
-    messages: [],
-    createdAt: now,
-    updatedAt: now,
-  }
-}
-
-/** The first line of the first message, cut to TITLE_MAX characters. */
-export function titleFrom(text: string): string {
-  const chars = [...text.trim().replace(/\s+/g, ' ')]
-  return chars.length > TITLE_MAX ? chars.slice(0, TITLE_MAX - 1).join('') + '…' : chars.join('')
-}
-
-export function attachmentKind(type: string): AttachmentKind | undefined {
-  if (type.startsWith('image/')) return 'image'
-  if (type.startsWith('audio/')) return 'audio'
-  return undefined
-}
-
-/** The non-text input kinds the messages use; a session must expect them before it sees them. */
-export function inputKinds(messages: readonly StoredMessage[]): AttachmentKind[] {
-  const kinds = new Set(messages.flatMap((m) => m.attachments.map((a) => a.kind)))
-  return (['image', 'audio'] as const).filter((k) => kinds.has(k))
-}
+export type Conversation = SavedConversation<StoredMessage>
 
 /** Raw values for attachments, resolved ahead of time (audio must be an ArrayBuffer). */
 export type AttachmentValues = ReadonlyMap<string, LanguageModelMessageValue>

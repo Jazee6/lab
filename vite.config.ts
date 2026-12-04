@@ -24,11 +24,31 @@ function seoAssets(): Plugin {
   }
 }
 
+/**
+ * onnxruntime-web's wasm (about 26 MiB) is over the Workers 25 MiB asset limit. transformers.js loads
+ * it from jsDelivr at runtime (ADR-0011), so the copy Vite finds through a `new URL()` fallback is
+ * never fetched; drop it from the build.
+ */
+function dropOrtWasm(): Plugin {
+  return {
+    name: 'lab:drop-ort-wasm',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      for (const name of Object.keys(bundle)) {
+        if (/ort-wasm-[\w.-]+\.wasm$/.test(name)) delete bundle[name]
+      }
+    },
+  }
+}
+
 export default defineConfig(({ isPreview }) => ({
   resolve: { tsconfigPaths: true },
   publicDir: '.generated/public',
+  // The Local LLM inference worker loads onnxruntime-web, which code-splits with dynamic imports.
+  worker: { format: 'es', plugins: () => [dropOrtWasm()] },
   plugins: [
     seoAssets(),
+    dropOrtWasm(),
     paraglideVitePlugin(paraglideOptions),
     cloudflare({
       viteEnvironment: { name: 'ssr' },

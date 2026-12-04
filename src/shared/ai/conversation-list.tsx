@@ -22,9 +22,9 @@ import {
 import { Input } from '@/shared/ui/input'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-import type { Conversation } from './conversation'
+import type { SavedConversation } from './conversation'
 
-export function ConversationList({
+export function ConversationList<C extends SavedConversation>({
   conversations,
   activeId,
   disabled,
@@ -33,17 +33,17 @@ export function ConversationList({
   onRename,
   onDelete,
 }: {
-  conversations: Conversation[] | null
+  conversations: C[] | null
   activeId: string | null
   disabled: boolean
   onSelect: (id: string) => void
   onNew: () => void
-  onRename: (conversation: Conversation, title: string) => void
+  onRename: (conversation: C, title: string) => void
   onDelete: (id: string) => void
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   // Kept after the dialog closes, so its text doesn't change while it animates out.
-  const [deleting, setDeleting] = useState<Conversation | null>(null)
+  const [deleting, setDeleting] = useState<C | null>(null)
   const [confirming, setConfirming] = useState(false)
 
   return (
@@ -51,7 +51,7 @@ export function ConversationList({
       {/* Padding inside the scroll area keeps focus rings from being clipped. */}
       <nav
         className="-m-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-1"
-        aria-label={m.built_in_ai__conversations()}
+        aria-label={m.conversation_list()}
       >
         {conversations === null
           ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-9 w-full" />)
@@ -61,7 +61,7 @@ export function ConversationList({
                   key={c.id}
                   autoFocus
                   defaultValue={c.title}
-                  aria-label={m.built_in_ai__rename()}
+                  aria-label={m.conversation_rename()}
                   onBlur={(e) => {
                     const title = e.currentTarget.value.trim()
                     if (title && title !== c.title) onRename(c, title)
@@ -81,7 +81,7 @@ export function ConversationList({
                     aria-current={c.id === activeId ? 'page' : undefined}
                     onClick={() => onSelect(c.id)}
                   >
-                    <span className="truncate">{c.title || m.built_in_ai__untitled()}</span>
+                    <span className="truncate">{c.title || m.conversation_untitled()}</span>
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -90,7 +90,7 @@ export function ConversationList({
                           variant="ghost"
                           size="icon-sm"
                           disabled={disabled}
-                          aria-label={m.built_in_ai__conversation_actions()}
+                          aria-label={m.conversation_actions()}
                         />
                       }
                     >
@@ -99,7 +99,7 @@ export function ConversationList({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => setRenaming(c.id)}>
                         <PencilIcon />
-                        {m.built_in_ai__rename()}
+                        {m.conversation_rename()}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         variant="destructive"
@@ -109,7 +109,7 @@ export function ConversationList({
                         }}
                       >
                         <Trash2Icon />
-                        {m.built_in_ai__delete()}
+                        {m.conversation_delete()}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -119,20 +119,20 @@ export function ConversationList({
       </nav>
       <Button variant="outline" disabled={disabled} onClick={onNew}>
         <PlusIcon data-icon="inline-start" />
-        {m.built_in_ai__new_conversation()}
+        {m.conversation_new()}
       </Button>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{m.built_in_ai__delete_title()}</AlertDialogTitle>
+            <AlertDialogTitle>{m.conversation_delete_title()}</AlertDialogTitle>
             <AlertDialogDescription>
-              {m.built_in_ai__delete_description({
-                title: deleting?.title || m.built_in_ai__untitled(),
+              {m.conversation_delete_description({
+                title: deleting?.title || m.conversation_untitled(),
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{m.built_in_ai__cancel()}</AlertDialogCancel>
+            <AlertDialogCancel>{m.conversation_cancel()}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -140,7 +140,7 @@ export function ConversationList({
                 setConfirming(false)
               }}
             >
-              {m.built_in_ai__delete()}
+              {m.conversation_delete()}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
