@@ -75,13 +75,17 @@ _Avoid_: upload, send, job, 任务
 _Avoid_: API, tool, feature, 模式, 工具
 
 **Conversation**:
-与本机模型的一段多轮对话，连同附件保存在本机，可随时恢复继续；Built-in AI 的 Prompt Capability 与 Local LLM 各自保存自己的 Conversation。
+与本机模型的一段多轮对话，连同附件保存在本机，可随时恢复继续；Built-in AI 的 Prompt Capability 与 Local AI 的对话 Task 各自保存自己的 Conversation。
 _Avoid_: chat, thread, session, 会话
 
-## Local LLM
+## Local AI
+
+**Task**:
+Local AI 中的一类工作（对话、OCR、语音识别、语音合成、图像生成），各占一个视图；一个 Task 下可以有多个 Model 供选择。区别于 Built-in AI 的 Capability，后者由浏览器提供。
+_Avoid_: capability, mode, pipeline, 模式, 功能
 
 **Model**:
-Local LLM 精选清单中的一个模型，由页面自己下载并在本机运行，下载一次后缓存在本机；区别于 Built-in AI 中由浏览器提供的模型。
+Local AI 精选清单中的一个模型，由页面自己下载并在本机运行，下载一次后缓存在本机；每个 Model 只属于一个 Task，即使它本身还能做别的事。区别于 Built-in AI 中由浏览器提供的模型。
 _Avoid_: checkpoint, weights, 权重
 
 ## Visibility

@@ -1,0 +1,31 @@
+# Local LLM 改为 Local AI：按 Task 分视图，使用三条推理路径
+
+本 ADR 修订 ADR-0011。Experiment `local-llm` 改名为 `local-ai`（Local AI / 本机 AI）。改名后旧 URL 失效，也不做重定向，因为 Experiment 本来就不承诺 URL 稳定。Local AI 按 Task 分视图，有对话、OCR、语音识别、语音合成、图像生成五个 Task。切换方式照搬 Built-in AI：用 Select 选 Task，URL 带 `?task=` 参数，默认是对话。每个 Model 只属于一个 Task。对话以外的 Task 都是一次性的，不保存历史；文本类结果可以发到对话 Task 里继续追问。
+
+ADR-0011 只有一条推理路径（transformers.js）。现在扩展为三条：
+
+- **transformers.js**：transformers.js 支持的架构都走这条，包括对话、GLM-OCR、Cohere Transcribe / Whisper 和 Supertonic 3。
+- **onnxruntime-web 直接调用**：用于 SANA-Sprint 0.6B 文生图。transformers.js 没有扩散模型的推理流程，文本编码、去噪、VAE 和调度器都由 Entry 自己编排。
+- **ppu-paddle-ocr**：用于 PP-OCRv6。它是检测加识别的经典流程，能给出行级位置框，这是 GLM-OCR 做不到的。
+
+## Considered Options
+
+- **只用 transformers.js**：transformers.js 里能做图像生成的只有 Janus-Pro-1B（2025-01），质量一般；也没有带行级位置框、中文又好的 OCR（granite-docling 的中文还是实验性的）。
+- **PaddleOCR-VL-1.8**：准确率最高，但 transformers.js 里没有它的架构，要自己写 ORT 生成循环，WebGPU 能不能跑也没验证过。
+- **BiRefNet / BEN2 抠图**：Apple GPU 的 WebGPU 每个 shader 最多只有 10 个存储缓冲区，onnxruntime-web 为它们生成的 shader 需要 11 个，在 Mac 上无法运行。能跑的 ISNet 和 MODNet 都太旧，所以这一轮不做抠图。
+- **中文语音合成**：Supertonic 3 不支持中文（实测转写回来是乱的）；Kokoro 也不支持中文，而且需要再引入一个音素化库；Chatterbox multilingual 支持中文，但 transformers.js 跑不了它，中文分词和仓颉码预处理都得自己写。所以语音合成只放 Supertonic 3，界面上写明不支持中文。
+- **FLUX.2 klein 4B**：画质更好，也能编辑图片，但下载量有 5.6–6.5 GB，q4 版本的画质也没验证过。以后可以再加，作为可选的高画质档位。
+- **自己实现 PP-OCR 的后处理**：可以少加一个库，但 DB 后处理和 CTC 解码都要自己写。只有 ppu-paddle-ocr 不能用我们自己缓存的模型文件时，才退回这条路。
+
+## Consequences
+
+- 新增直接依赖 `onnxruntime-web`（版本锁定为 transformers.js 依赖的那一版，保证只打包一份 ORT）和 `ppu-paddle-ocr`。和 ADR-0011 一样，这些依赖只在 `inference.worker.ts` 一侧 import。
+- 仍然只支持 WebGPU（ADR-0011）。即使 Model 小到 CPU 也跑得动，也不退回 WASM。
+- 所有 Task 共用一个 Worker，任何时候只加载一个 Model，切换 Task 或 Model 时先卸载旧的。
+- 所有 Model 的文件都缓存在 Cache API 里，列在同一个「已下载 Model」对话框中，可以删除。走 onnxruntime-web 和 ppu-paddle-ocr 的 Model 不能靠 transformers.js 自动缓存，需要 Entry 自己下载、写入缓存，再把文件交给运行时。
+- 接入前已在 WebGPU（Apple M 系列芯片，Chrome）上实测过，下面这些坑实现时要绕开：
+  - GLM-OCR 的仓库配置没有声明外部数据文件，加载时要传 `use_external_data_format: true`。
+  - Cohere Transcribe 要显式设置 `max_new_tokens`，否则输出会被截断。
+  - SANA-Sprint 的文本编码器没有 attention mask，只传真实 token，再按 diffusers 的 `select_index` 取第 0 个 token 加上最后 299 个位置；token embedding 由 Entry 自己从 4-bit 表里反量化。
+  - ppu-paddle-ocr 声明的 peer 依赖是 `onnxruntime-web@^1.23.2`，与 transformers.js 锁定的预发布版不匹配，npm 会报冲突，bun 能装上。
+  - ppu-paddle-ocr 引用 `onnxruntime-web` 主入口，transformers.js 引用 `onnxruntime-web/webgpu`，要用 Vite alias 把两者合成一份 ORT。
