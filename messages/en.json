@@ -414,5 +414,15 @@
   "local_ai__tts_no_chinese": "{name} can’t read Chinese; Chinese text will come out wrong.",
   "local_ai__tts_failed": "Couldn’t read the text aloud",
   "local_ai__tts_download": "Download",
-  "local_ai__output_voices": "{count} voices"
+  "local_ai__output_voices": "{count} voices",
+  "local_ai__task_image": "Image generation",
+  "local_ai__image_prompt": "Prompt",
+  "local_ai__image_placeholder": "Describe the picture you want…",
+  "local_ai__image_generate": "Generate",
+  "local_ai__image_stage_1": "Reading the prompt",
+  "local_ai__image_stage_2": "Drawing",
+  "local_ai__image_stage_3": "Finishing",
+  "local_ai__image_failed": "Couldn’t generate the picture",
+  "local_ai__image_download": "Download",
+  "local_ai__output_image": "{size} × {size} pictures"
 }

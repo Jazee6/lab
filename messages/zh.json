@@ -414,5 +414,15 @@
   "local_ai__tts_no_chinese": "{name} 不支持中文，中文会读错。",
   "local_ai__tts_failed": "朗读失败",
   "local_ai__tts_download": "下载音频",
-  "local_ai__output_voices": "{count} 种音色"
+  "local_ai__output_voices": "{count} 种音色",
+  "local_ai__task_image": "图像生成",
+  "local_ai__image_prompt": "描述",
+  "local_ai__image_placeholder": "描述你想要的画面…",
+  "local_ai__image_generate": "生成",
+  "local_ai__image_stage_1": "理解描述",
+  "local_ai__image_stage_2": "绘制",
+  "local_ai__image_stage_3": "输出图像",
+  "local_ai__image_failed": "生成失败",
+  "local_ai__image_download": "下载图片",
+  "local_ai__output_image": "{size} × {size} 图片"
 }

@@ -41,6 +41,8 @@ export type TranscribeResult = { text: string; ms: number }
 
 export type SpeakResult = { audio: Float32Array; samplingRate: number; ms: number }
 
+export type PaintResult = { image: Blob; ms: number }
+
 /** Messages from the page to the inference worker. Each that expects an answer has an id. */
 export type Request =
   | { type: 'cached'; id: number; builds: Build[] }
@@ -48,6 +50,7 @@ export type Request =
   | { type: 'recognize'; id: number; image: Blob; mode: OcrMode }
   /** Pieces of one recording, read in order. */
   | { type: 'transcribe'; id: number; pieces: Float32Array[]; language: string }
+  | { type: 'paint'; id: number; prompt: string; seed: number }
   /** Pieces of one text, read in order and joined. */
   | {
       type: 'speak'

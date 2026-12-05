@@ -6,6 +6,7 @@ import type {
   GenerateResult,
   OcrMode,
   OcrResult,
+  PaintResult,
   Request,
   Response,
   SpeakResult,
@@ -127,6 +128,18 @@ class Engine {
     onProgress: (done: number, total: number) => void,
   ): Promise<SpeakResult> {
     return (await this.call({ type: 'speak', pieces, ...options }, { onProgress })) as SpeakResult
+  }
+
+  /** Paints a picture; `onStage` gets 1, 2 and 3 as it reads the prompt, draws and finishes. */
+  async paint(
+    prompt: string,
+    seed: number,
+    onStage: (stage: number) => void,
+  ): Promise<PaintResult> {
+    return (await this.call(
+      { type: 'paint', prompt, seed },
+      { onProgress: onStage },
+    )) as PaintResult
   }
 
   async remove(model: Model, build: Build) {

@@ -50,6 +50,8 @@ function describe(model: Model): string {
         m.local_ai__output_languages({ count: model.languages.length }),
         m.local_ai__output_voices({ count: model.voices.length }),
       ].join(' · ')
+    case 'image':
+      return m.local_ai__output_image({ size: model.size })
   }
 }
 

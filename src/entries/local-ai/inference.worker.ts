@@ -37,6 +37,7 @@ import type {
   Dtype,
   FileBuild,
   HubBuild,
+  ImageModel,
   Model,
   OcrModel,
   TtsModel,
@@ -47,11 +48,13 @@ import type {
   GenerateResult,
   OcrMode,
   OcrResult,
+  PaintResult,
   Request,
   Response,
   SpeakResult,
   TranscribeResult,
 } from './protocol'
+import { loadSana, paint, type Sana, type SanaStage } from './sana'
 import { joinClips } from './speech'
 
 declare const self: DedicatedWorkerGlobalScope
@@ -98,6 +101,7 @@ type Loaded =
   | { kind: 'glm-ocr'; modelId: string; model: PreTrainedModel; processor: Processor }
   | { kind: 'pp-ocr'; modelId: string; service: PaddleOcrService }
   | { kind: 'asr'; modelId: string; pipe: AutomaticSpeechRecognitionPipeline }
+  | { kind: 'image'; modelId: string; sana: Sana }
   | {
       kind: 'tts'
       modelId: string
@@ -262,6 +266,10 @@ async function load(id: number, model: Model, build: Build): Promise<void> {
     loaded = await loadOcr(model, build, progress_callback, onProgress)
     return
   }
+  if (model.task === 'image') {
+    loaded = await loadImage(model, build, onProgress)
+    return
+  }
   if (isFiles(build)) throw new Error(`${model.name} loads from the Hub`)
   loaded =
     model.task === 'chat'
@@ -275,6 +283,8 @@ async function unload() {
   const current = loaded
   loaded = null
   if (!current) return
+  // A picture's networks are released as it finishes; only the tables in memory remain.
+  if (current.kind === 'image') return
   if (current.kind === 'pp-ocr') await current.service.destroy()
   else if (current.kind === 'asr' || current.kind === 'tts') await current.pipe.dispose()
   else await current.model.dispose()
@@ -479,6 +489,27 @@ async function transcribe(
   return { text: joinSpeech(parts), ms: performance.now() - started }
 }
 
+async function loadImage(
+  model: ImageModel,
+  build: Build,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<Loaded> {
+  if (!isFiles(build)) throw new Error(`${model.name} loads its own files`)
+  return { kind: 'image', modelId: model.id, sana: await loadSana(build, onProgress) }
+}
+
+const STAGE_NUMBER: Record<SanaStage, number> = { encode: 1, denoise: 2, decode: 3 }
+
+async function paintPicture(id: number, prompt: string, seed: number): Promise<PaintResult> {
+  const current = loaded
+  if (current?.kind !== 'image') throw new WorkerError('failed', 'No image Model is loaded')
+  const started = performance.now()
+  const image = await paint(current.sana, prompt, seed, (stage) =>
+    post({ type: 'progress', id, loaded: STAGE_NUMBER[stage], total: 3 }),
+  )
+  return { image, ms: performance.now() - started }
+}
+
 /** Denoising steps; Supertonic's own default, where quality levels off. */
 const SPEAK_STEPS = 5
 
@@ -583,6 +614,8 @@ async function handle(request: Exclude<Request, { type: 'stop' }>): Promise<unkn
       return recognize(request.id, request.image, request.mode)
     case 'transcribe':
       return transcribe(request.id, request.pieces, request.language)
+    case 'paint':
+      return paintPicture(request.id, request.prompt, request.seed)
     case 'speak':
       return speak(request.id, request.pieces, request.language, request.voice, request.speed)
     case 'generate':

@@ -76,8 +76,14 @@ export type TtsModel = BaseModel & {
   maxCharsByLanguage: Readonly<Record<string, number>>
 }
 
+export type ImageModel = BaseModel & {
+  task: 'image'
+  /** The picture's side in pixels. */
+  size: number
+}
+
 /** Every Model belongs to exactly one Task. */
-export type Model = ChatModel | OcrModel | AsrModel | TtsModel
+export type Model = ChatModel | OcrModel | AsrModel | TtsModel | ImageModel
 
 export type ModelOf<T extends Task> = Extract<Model, { task: T }>
 
@@ -195,6 +201,11 @@ const SUPERTONIC_ASSETS = Object.fromEntries(
     `https://huggingface.co/${SUPERTONIC_REPO}/resolve/${SUPERTONIC_REVISION}/voices/${v}.bin`,
   ]),
 )
+
+const SANA_FILES =
+  'https://huggingface.co/UtopiaIA/sana-sprint-0.6b-1024px-onnx-web/resolve/131c0f31f7607f8e92e7209dfeb968e8b7f44374/'
+const SANA_TOKENIZER =
+  'https://huggingface.co/Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers/resolve/aa76e7f4f4928f378716b6716a2130fba3caf5b1/tokenizer/'
 
 const PP_OCR: FileBuild = {
   files: {
@@ -437,6 +448,31 @@ export const MODELS: readonly Model[] = [
       },
     },
   },
+  {
+    id: 'sana-sprint-0.6b',
+    name: 'SANA-Sprint 0.6B',
+    task: 'image',
+    size: 1024,
+    license: {
+      name: 'Apache-2.0 · Gemma Terms',
+      url: 'https://huggingface.co/UtopiaIA/sana-sprint-0.6b-1024px-onnx-web',
+    },
+    builds: {
+      // Only float16 networks exist; float32 ones would not fit in most GPUs' memory.
+      f16: {
+        files: {
+          tokenizer: `${SANA_TOKENIZER}tokenizer.json`,
+          tokenizerConfig: `${SANA_TOKENIZER}tokenizer_config.json`,
+          embeddings: `${SANA_FILES}text_encoder/embed_tokens_q4.bin`,
+          scales: `${SANA_FILES}text_encoder/embed_tokens_q4_scales.bin`,
+          textEncoder: `${SANA_FILES}text_encoder/model_q4.onnx`,
+          transformer: `${SANA_FILES}transformer/model_fp16.onnx`,
+          vaeDecoder: `${SANA_FILES}vae_decoder/model_fp16.onnx`,
+        },
+        bytes: 3_172_450_889,
+      },
+    },
+  },
 ]
 
 /** The Model each Task starts with. */
@@ -445,6 +481,7 @@ export const DEFAULT_MODEL_IDS: Record<Task, string> = {
   ocr: 'pp-ocrv6-small',
   asr: 'cohere-transcribe',
   tts: 'supertonic-3',
+  image: 'sana-sprint-0.6b',
 }
 
 export function modelsFor<T extends Task>(task: T): ModelOf<T>[] {

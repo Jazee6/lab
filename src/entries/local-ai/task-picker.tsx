@@ -15,6 +15,7 @@ export const TASK_NAME: Record<Task, () => string> = {
   ocr: m.local_ai__task_ocr,
   asr: m.local_ai__task_asr,
   tts: m.local_ai__task_tts,
+  image: m.local_ai__task_image,
 }
 
 /** Switches between the Tasks' views. */

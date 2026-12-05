@@ -11,6 +11,7 @@ import { Asr } from './asr'
 import { Chat } from './chat'
 import entry from './entry'
 import { type Gpu, probeGpu } from './gpu'
+import { ImageView } from './image'
 import { Ocr } from './ocr'
 import { TaskPicker } from './task-picker'
 import type { Task } from './tasks'
@@ -69,6 +70,8 @@ function Workspace({
       return <Asr models={models} taskPicker={taskPicker} onSendToChat={sendToChat} />
     case 'tts':
       return <Tts models={models} taskPicker={taskPicker} />
+    case 'image':
+      return <ImageView models={models} taskPicker={taskPicker} />
   }
 }
 
