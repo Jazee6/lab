@@ -62,7 +62,11 @@ export function ModelPicker({
       <SelectTrigger aria-label={m.local_ai__model()} className="min-w-56">
         <SelectValue>{(id: string) => label(id)}</SelectValue>
       </SelectTrigger>
-      <SelectContent align="end" alignItemWithTrigger={false}>
+      <SelectContent
+        align="end"
+        alignItemWithTrigger={false}
+        className="w-auto min-w-(--anchor-width)"
+      >
         <SelectGroup>
           {models.map((model) => (
             <SelectItem key={model.id} value={model.id} disabled={!buildFor(model, f16)}>
