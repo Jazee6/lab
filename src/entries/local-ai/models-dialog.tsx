@@ -198,11 +198,11 @@ export function ModelsDialog({
         <DialogTrigger render={trigger}>
           <HardDriveIcon />
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)]">
           <DialogHeader>
             <DialogTitle>{m.local_ai__models()}</DialogTitle>
           </DialogHeader>
-          {body}
+          <div className="-mx-6 overflow-y-auto px-6 pb-1">{body}</div>
         </DialogContent>
       </Dialog>
     )
