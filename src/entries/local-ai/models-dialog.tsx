@@ -41,6 +41,8 @@ function describe(model: Model): string {
   switch (model.task) {
     case 'chat':
       return [m.local_ai__input_text(), ...model.inputs.map((k) => INPUT_LABEL[k]())].join(' · ')
+    case 'ocr':
+      return model.runtime === 'pp-ocr' ? m.local_ai__output_boxes() : m.local_ai__output_document()
   }
 }
 

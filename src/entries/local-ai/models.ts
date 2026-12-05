@@ -1,5 +1,6 @@
 import type { AttachmentKind } from '@/shared/ai/conversation'
 
+import { HOSTED } from './hosted'
 import type { Task } from './tasks'
 
 /** How a Model's architecture is loaded and prompted. */
@@ -11,13 +12,22 @@ export type ThinkingStyle = 'think-tag' | 'channel'
 /** Weight precisions the catalog uses; `f16` ones need `shader-f16`. */
 export type Dtype = 'fp16' | 'q4' | 'q4f16' | 'q2f16'
 
-/** One set of files to download: a repo and the dtype of each ONNX component. */
-export type Build = {
+/** One set of files transformers.js downloads: a Hub repo and the dtype of each ONNX component. */
+export type HubBuild = {
   repo: string
   dtype: Record<string, Dtype>
   /** Total download size, measured from the repo. */
   bytes: number
 }
+
+/** Files the page downloads and caches itself, for runtimes other than transformers.js. */
+export type FileBuild = {
+  /** Each file's URL, by the role the runtime gives it. */
+  files: Record<string, string>
+  bytes: number
+}
+
+export type Build = HubBuild | FileBuild
 
 type BaseModel = {
   id: string
@@ -37,12 +47,29 @@ export type ChatModel = BaseModel & {
   contextBudget: number
 }
 
-/** Every Model belongs to exactly one Task. */
-export type Model = ChatModel
+/** How an OCR Model reads an image: a vision language model writing text, or detection plus recognition giving each line's box. */
+export type OcrRuntime = 'glm-ocr' | 'pp-ocr'
 
-type ModelOf<T extends Task> = Extract<Model, { task: T }>
+export type OcrModel = BaseModel & {
+  task: 'ocr'
+  runtime: OcrRuntime
+}
+
+/** Every Model belongs to exactly one Task. */
+export type Model = ChatModel | OcrModel
+
+export type ModelOf<T extends Task> = Extract<Model, { task: T }>
 
 const APACHE = { name: 'Apache-2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' }
+
+const PP_OCR: FileBuild = {
+  files: {
+    detection: HOSTED.ppOcrDetection.path,
+    recognition: HOSTED.ppOcrRecognition.path,
+    dictionary: HOSTED.ppOcrDictionary.path,
+  },
+  bytes: HOSTED.ppOcrDetection.bytes + HOSTED.ppOcrRecognition.bytes + HOSTED.ppOcrDictionary.bytes,
+}
 
 export const MODELS: readonly Model[] = [
   {
@@ -143,10 +170,44 @@ export const MODELS: readonly Model[] = [
       f32: { repo: 'onnx-community/LFM3-1.7B-ONNX', dtype: { model: 'q4' }, bytes: 1_315_486_299 },
     },
   },
+  {
+    id: 'pp-ocrv6-small',
+    name: 'PP-OCRv6 small',
+    task: 'ocr',
+    runtime: 'pp-ocr',
+    license: {
+      name: 'Apache-2.0',
+      url: 'https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE',
+    },
+    // Plain float32 ONNX, which every WebGPU device runs; the `.ort` builds fall back to the CPU.
+    builds: { f16: PP_OCR, f32: PP_OCR },
+  },
+  {
+    id: 'glm-ocr',
+    name: 'GLM-OCR',
+    task: 'ocr',
+    runtime: 'glm-ocr',
+    license: { name: 'MIT', url: 'https://huggingface.co/zai-org/GLM-OCR' },
+    builds: {
+      f16: {
+        repo: 'onnx-community/GLM-OCR-ONNX',
+        dtype: { embed_tokens: 'q4f16', vision_encoder: 'q4f16', decoder_model_merged: 'q4f16' },
+        bytes: 658_145_414,
+      },
+      f32: {
+        repo: 'onnx-community/GLM-OCR-ONNX',
+        dtype: { embed_tokens: 'q4', vision_encoder: 'q4', decoder_model_merged: 'q4' },
+        bytes: 742_381_304,
+      },
+    },
+  },
 ]
 
 /** The Model each Task starts with. */
-export const DEFAULT_MODEL_IDS: Record<Task, string> = { chat: 'qwen3.5-0.8b' }
+export const DEFAULT_MODEL_IDS: Record<Task, string> = {
+  chat: 'qwen3.5-0.8b',
+  ocr: 'pp-ocrv6-small',
+}
 
 export function modelsFor<T extends Task>(task: T): ModelOf<T>[] {
   return MODELS.filter((m): m is ModelOf<T> => m.task === task)

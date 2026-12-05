@@ -48,9 +48,12 @@ const CHAT_MODELS = modelsFor('chat')
 export function Chat({
   models,
   taskPicker,
+  initialText,
 }: {
   models: Models
   taskPicker: (disabled: boolean) => ReactNode
+  /** Text another Task handed over; it starts a new Conversation's draft. */
+  initialText?: string
 }) {
   const [settings, updateSettings] = useSettings()
   const model = findModel(settings.modelId, 'chat')!
@@ -268,6 +271,7 @@ export function Chat({
             status={usage && <ContextMeter used={usage.used} window={usage.window} />}
             onSend={(text, attachments) => void send(text, attachments)}
             onStop={() => engine.stop()}
+            initialText={initialText}
           />
         </section>
       </div>

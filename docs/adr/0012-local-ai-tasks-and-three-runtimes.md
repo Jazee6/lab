@@ -29,4 +29,6 @@ ADR-0011 只有一条推理路径（transformers.js）。现在扩展为三条�
   - SANA-Sprint 的文本编码器没有 attention mask，只传真实 token，再按 diffusers 的 `select_index` 取第 0 个 token 加上最后 299 个位置；token embedding 由 Entry 自己从 4-bit 表里反量化。
   - PP-OCRv6 要用可移植的 `.onnx` 文件，不能用 ppu-paddle-ocr 预设的 `.ort` 文件。`.ort` 里有只在 CPU 上实现的内部算子，在 WebGPU 上建不了会话，ppu-paddle-ocr 会悄悄退回 CPU。
   - ppu-paddle-ocr 声明的 peer 依赖是 `onnxruntime-web@^1.23.2`，与 transformers.js 锁定的预发布版不匹配，npm 会报冲突，bun 能装上。
-  - ppu-paddle-ocr 引用 `onnxruntime-web` 主入口，transformers.js 引用 `onnxruntime-web/webgpu`，打算用 Vite alias 把两者合成一份 ORT。这一点还没验证，要在搭框架时先确认。
+  - ppu-paddle-ocr 引用 `onnxruntime-web` 主入口，transformers.js 引用 `onnxruntime-web/webgpu`。Vite alias 把主入口指向 `/webgpu`，打包后只有一份 ORT，wasm 也只拉一份（已在构建产物里确认）。
+  - ppu-paddle-ocr 同时创建检测和识别两个会话，但 WebGPU 后端不允许并发建会话，会退回 CPU。所以 Worker 里把 `InferenceSession.create` 包了一层，让会话按顺序创建。
+- 不在 Hugging Face 官方组织下的模型文件由本站自己托管（`hosted.ts`），这样第三方删除或替换文件都不会影响 Model。构建时从固定的 revision 下载，校验 sha256，哈希不符就让构建失败。每个文件必须小于 Workers 静态资源 25 MiB 的上限，超过的要拆分。PP-OCRv6 small 的三个文件最大 21 MB，不用拆。

@@ -1,5 +1,5 @@
 import type { ChatMessage, Stats } from './conversation'
-import type { Build, Family } from './models'
+import type { Build, Model } from './models'
 
 export type GenerateOptions = {
   maxNewTokens: number
@@ -20,10 +20,28 @@ export type GenerateResult = {
   stats: Stats | null
 }
 
+/** What GLM-OCR is asked to read; each has its own prompt. */
+export type OcrMode = 'text' | 'table' | 'formula'
+
+/** A line PP-OCR found, with its box in the image's pixels and a confidence from 0 to 1. */
+export type OcrLine = {
+  text: string
+  box: { x: number; y: number; width: number; height: number }
+  confidence: number
+}
+
+export type OcrResult = {
+  text: string
+  /** Only PP-OCR finds where each line is. */
+  lines: OcrLine[] | null
+  ms: number
+}
+
 /** Messages from the page to the inference worker. Each that expects an answer has an id. */
 export type Request =
   | { type: 'cached'; id: number; builds: Build[] }
-  | { type: 'load'; id: number; family: Family; build: Build }
+  | { type: 'load'; id: number; model: Model; build: Build }
+  | { type: 'recognize'; id: number; image: Blob; mode: OcrMode }
   | {
       type: 'generate'
       id: number
@@ -32,7 +50,7 @@ export type Request =
       options: GenerateOptions
     }
   | { type: 'stop' }
-  | { type: 'remove'; id: number; build: Build }
+  | { type: 'remove'; id: number; modelId: string; build: Build }
 
 /** Messages from the worker, each tied to the request it answers. */
 export type Response =

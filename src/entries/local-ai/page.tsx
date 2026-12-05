@@ -10,6 +10,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { Chat } from './chat'
 import entry from './entry'
 import { type Gpu, probeGpu } from './gpu'
+import { Ocr } from './ocr'
 import { TaskPicker } from './task-picker'
 import type { Task } from './tasks'
 import { useModels } from './use-model'
@@ -44,12 +45,24 @@ function Workspace({
   onTaskChange: (task: Task) => void
 }) {
   const models = useModels(f16)
+  // Text a one-shot Task hands to the chat; cleared on any other switch.
+  const [handoff, setHandoff] = useState<string | undefined>(undefined)
+  const switchTask = (next: Task) => {
+    setHandoff(undefined)
+    onTaskChange(next)
+  }
   const taskPicker = (disabled: boolean) => (
-    <TaskPicker value={task} disabled={disabled || models.loading} onChange={onTaskChange} />
+    <TaskPicker value={task} disabled={disabled || models.loading} onChange={switchTask} />
   )
+  const sendToChat = (text: string) => {
+    setHandoff(text)
+    onTaskChange('chat')
+  }
   switch (task) {
     case 'chat':
-      return <Chat models={models} taskPicker={taskPicker} />
+      return <Chat models={models} taskPicker={taskPicker} initialText={handoff} />
+    case 'ocr':
+      return <Ocr models={models} taskPicker={taskPicker} onSendToChat={sendToChat} />
   }
 }
 

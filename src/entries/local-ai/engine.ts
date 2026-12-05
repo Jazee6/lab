@@ -1,6 +1,14 @@
 import type { ChatMessage } from './conversation'
-import type { Build, ChatModel } from './models'
-import type { ErrorCode, GenerateOptions, GenerateResult, Request, Response } from './protocol'
+import type { Build, Model } from './models'
+import type {
+  ErrorCode,
+  GenerateOptions,
+  GenerateResult,
+  OcrMode,
+  OcrResult,
+  Request,
+  Response,
+} from './protocol'
 
 export class EngineError extends Error {
   constructor(
@@ -71,8 +79,8 @@ class Engine {
   }
 
   /** Downloads the Model if needed and loads it onto the GPU, unloading any other. */
-  async load(model: ChatModel, build: Build, onProgress: (loaded: number, total: number) => void) {
-    await this.call({ type: 'load', family: model.family, build }, { onProgress })
+  async load(model: Model, build: Build, onProgress: (loaded: number, total: number) => void) {
+    await this.call({ type: 'load', model, build }, { onProgress })
   }
 
   async generate(
@@ -93,8 +101,13 @@ class Engine {
     this.worker?.postMessage({ type: 'stop' } satisfies Request)
   }
 
-  async remove(build: Build) {
-    await this.call({ type: 'remove', build })
+  /** Reads the text in an image with the loaded OCR Model; GLM-OCR streams what it writes. */
+  async recognize(image: Blob, mode: OcrMode, onDelta: (raw: string) => void): Promise<OcrResult> {
+    return (await this.call({ type: 'recognize', image, mode }, { onDelta })) as OcrResult
+  }
+
+  async remove(model: Model, build: Build) {
+    await this.call({ type: 'remove', modelId: model.id, build })
   }
 }
 

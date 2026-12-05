@@ -90,6 +90,7 @@ export function Composer({
   onStop,
   tools,
   status,
+  initialText = '',
 }: {
   kinds: readonly AttachmentKind[]
   busy: boolean
@@ -103,8 +104,10 @@ export function Composer({
   tools?: ReactNode
   /** Shown just before Send, such as the context meter. */
   status?: ReactNode
+  /** A draft handed over from another Task, such as text read by OCR. */
+  initialText?: string
 }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialText)
   const [attachments, setAttachments] = useState<StoredAttachment[]>([])
   const formRef = useRef<HTMLFormElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)

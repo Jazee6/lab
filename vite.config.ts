@@ -11,7 +11,8 @@ import { paraglideOptions } from './src/shared/i18n/options.ts'
 
 /**
  * Social cards, icons, robots.txt, sitemap.xml and llms.txt are generated from the entry registry
- * into .generated/public (Vite's publicDir), before dev starts or the build runs. Takumi renders the
+ * into .generated/public (Vite's publicDir), before dev starts or the build runs; the model files the
+ * site hosts itself are copied in after them. Takumi renders the
  * cards natively, so this runs on Bun here rather than inside workerd. The prerender preview reuses
  * the files the build already wrote.
  */
@@ -19,7 +20,9 @@ function seoAssets(): Plugin {
   return {
     name: 'lab:seo-assets',
     config(_, { isPreview }) {
-      if (!isPreview) execFileSync('bun', ['scripts/seo/build.ts'], { stdio: 'inherit' })
+      if (isPreview) return
+      execFileSync('bun', ['scripts/seo/build.ts'], { stdio: 'inherit' })
+      execFileSync('bun', ['scripts/models/fetch.ts'], { stdio: 'inherit' })
     },
   }
 }
@@ -42,7 +45,12 @@ function dropOrtWasm(): Plugin {
 }
 
 export default defineConfig(({ isPreview }) => ({
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    tsconfigPaths: true,
+    // transformers.js imports onnxruntime-web/webgpu and ppu-paddle-ocr the bare package; one copy of
+    // the runtime serves both, so they share a single wasm and WebGPU device (ADR-0012).
+    alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/webgpu' }],
+  },
   publicDir: '.generated/public',
   // The Local AI inference worker loads onnxruntime-web, which code-splits with dynamic imports.
   worker: { format: 'es', plugins: () => [dropOrtWasm()] },

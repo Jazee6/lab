@@ -5,6 +5,7 @@
  */
 import {
   AutoModelForCausalLM,
+  AutoModelForImageTextToText,
   AutoProcessor,
   AutoTokenizer,
   env,
@@ -20,28 +21,67 @@ import {
   RawImage,
   TextStreamer,
 } from '@huggingface/transformers'
+import { InferenceSession } from 'onnxruntime-web/webgpu'
+import type { PaddleOcrService } from 'ppu-paddle-ocr/web'
 
 import { type ChatMessage, fitStart, turnStarts } from './conversation'
-import type { Build, Family } from './models'
-import type { ErrorCode, GenerateOptions, GenerateResult, Request, Response } from './protocol'
+import { fetchFiles, filesCached, removeFiles } from './files'
+import type { Build, ChatModel, FileBuild, HubBuild, Model, OcrModel } from './models'
+import type {
+  ErrorCode,
+  GenerateOptions,
+  GenerateResult,
+  OcrMode,
+  OcrResult,
+  Request,
+  Response,
+} from './protocol'
 
 declare const self: DedicatedWorkerGlobalScope
 
 // Models only come from the Hugging Face Hub; never look for them on this site.
 env.allowLocalModels = false
 
+// The WebGPU backend refuses to create two sessions at once, and ppu-paddle-ocr creates its
+// detection and recognition sessions together, which then fall back to the CPU. Queue them.
+{
+  const create = InferenceSession.create.bind(InferenceSession)
+  let queue: Promise<unknown> = Promise.resolve()
+  InferenceSession.create = ((...args: Parameters<typeof create>) => {
+    const next = queue.then(() => create(...args))
+    queue = next.catch(() => undefined)
+    return next
+  }) as typeof InferenceSession.create
+}
+
 /** Longest image side sent to a Model; larger photos cost many tokens and much memory. */
 const IMAGE_MAX_SIDE = 448
 
-type Loaded = {
-  repo: string
-  family: Family
+/** Longest reply GLM-OCR may write for one image; a dense page stays well under it. */
+const OCR_MAX_TOKENS = 4096
+
+const OCR_PROMPT: Record<OcrMode, string> = {
+  text: 'Text Recognition:',
+  table: 'Table Recognition:',
+  formula: 'Formula Recognition:',
+}
+
+type LoadedChat = {
+  kind: 'chat'
+  modelId: string
+  family: ChatModel['family']
   model: PreTrainedModel
   /** Multimodal families prompt through a processor; text-only ones through the tokenizer. */
   processor: Processor | null
   tokenizer: PreTrainedTokenizer
 }
 
+type Loaded =
+  | LoadedChat
+  | { kind: 'glm-ocr'; modelId: string; model: PreTrainedModel; processor: Processor }
+  | { kind: 'pp-ocr'; modelId: string; service: PaddleOcrService }
+
+/** The one Model on the GPU; loading another unloads it first. */
 let loaded: Loaded | null = null
 const stopping = new InterruptableStoppingCriteria()
 
@@ -61,36 +101,100 @@ const modelClass = {
   qwen3_5: Qwen3_5ForConditionalGeneration,
   gemma4: Gemma4ForConditionalGeneration,
   lfm3: AutoModelForCausalLM,
-} satisfies Record<Family, { from_pretrained: typeof AutoModelForCausalLM.from_pretrained }>
+} satisfies Record<
+  ChatModel['family'],
+  { from_pretrained: typeof AutoModelForCausalLM.from_pretrained }
+>
 
-async function load(id: number, family: Family, build: Build): Promise<void> {
-  if (loaded?.repo === build.repo) return
-  await unload()
-  const progress_callback = (info: ProgressInfo) => {
-    if (info.status === 'progress_total') {
-      post({ type: 'progress', id, loaded: info.loaded, total: info.total })
-    }
-  }
+const isFiles = (build: Build): build is FileBuild => 'files' in build
+
+async function loadChat(
+  model: ChatModel,
+  build: HubBuild,
+  progress_callback: (info: ProgressInfo) => void,
+): Promise<LoadedChat> {
   const options = { dtype: build.dtype, device: 'webgpu', progress_callback } as const
+  const { family } = model
   if (family === 'lfm3') {
-    const [tokenizer, model] = await Promise.all([
+    const [tokenizer, instance] = await Promise.all([
       AutoTokenizer.from_pretrained(build.repo),
       modelClass.lfm3.from_pretrained(build.repo, options),
     ])
-    loaded = { repo: build.repo, family, model, processor: null, tokenizer }
-  } else {
-    const [processor, model] = await Promise.all([
+    return { kind: 'chat', modelId: model.id, family, model: instance, processor: null, tokenizer }
+  }
+  const [processor, instance] = await Promise.all([
+    AutoProcessor.from_pretrained(build.repo),
+    modelClass[family].from_pretrained(build.repo, options),
+  ])
+  return {
+    kind: 'chat',
+    modelId: model.id,
+    family,
+    model: instance,
+    processor,
+    tokenizer: processor.tokenizer!,
+  }
+}
+
+async function loadOcr(
+  model: OcrModel,
+  build: Build,
+  progress_callback: (info: ProgressInfo) => void,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<Loaded> {
+  if (model.runtime === 'glm-ocr') {
+    if (isFiles(build)) throw new Error('GLM-OCR loads from the Hub')
+    const [processor, instance] = await Promise.all([
       AutoProcessor.from_pretrained(build.repo),
-      modelClass[family].from_pretrained(build.repo, options),
+      AutoModelForImageTextToText.from_pretrained(build.repo, {
+        dtype: build.dtype,
+        device: 'webgpu',
+        progress_callback,
+        // Its weights are split over external data files, which the browser build only finds this way.
+        use_external_data_format: true,
+      }),
     ])
-    loaded = { repo: build.repo, family, model, processor, tokenizer: processor.tokenizer! }
+    return { kind: 'glm-ocr', modelId: model.id, model: instance, processor }
+  }
+  if (!isFiles(build)) throw new Error('PP-OCR loads its own files')
+  const [{ PaddleOcrService }, files] = await Promise.all([
+    import('ppu-paddle-ocr/web'),
+    fetchFiles(build, onProgress),
+  ])
+  const service = new PaddleOcrService({
+    model: {
+      detection: files.detection,
+      recognition: files.recognition,
+      charactersDictionary: files.dictionary,
+    },
+    session: { executionProviders: ['webgpu'], graphOptimizationLevel: 'all' },
+  })
+  await service.initialize()
+  return { kind: 'pp-ocr', modelId: model.id, service }
+}
+
+async function load(id: number, model: Model, build: Build): Promise<void> {
+  if (loaded?.modelId === model.id) return
+  await unload()
+  const onProgress = (done: number, total: number) =>
+    post({ type: 'progress', id, loaded: done, total })
+  const progress_callback = (info: ProgressInfo) => {
+    if (info.status === 'progress_total') onProgress(info.loaded, info.total)
+  }
+  if (model.task === 'chat') {
+    if (isFiles(build)) throw new Error('Chat Models load from the Hub')
+    loaded = await loadChat(model, build, progress_callback)
+  } else {
+    loaded = await loadOcr(model, build, progress_callback, onProgress)
   }
 }
 
 async function unload() {
   const current = loaded
   loaded = null
-  await current?.model.dispose()
+  if (!current) return
+  if (current.kind === 'pp-ocr') await current.service.destroy()
+  else await current.model.dispose()
 }
 
 async function toImage(blob: Blob): Promise<RawImage> {
@@ -120,7 +224,7 @@ type Inputs = Record<string, unknown> & { input_ids: { dims: number[] } }
 
 /** Tokenizes the system prompt and messages, media included. */
 async function encode(
-  current: Loaded,
+  current: LoadedChat,
   system: string,
   messages: readonly ChatMessage[],
   thinking: boolean,
@@ -151,7 +255,7 @@ async function generate(
   options: GenerateOptions,
 ): Promise<GenerateResult> {
   const current = loaded
-  if (!current) throw new WorkerError('failed', 'No model is loaded')
+  if (current?.kind !== 'chat') throw new WorkerError('failed', 'No chat Model is loaded')
   // Reset first, so a Stop pressed while the prompt is prepared still counts.
   stopping.reset()
   const started = performance.now()
@@ -221,27 +325,74 @@ async function generate(
   }
 }
 
+async function recognize(id: number, image: Blob, mode: OcrMode): Promise<OcrResult> {
+  const current = loaded
+  const started = performance.now()
+  if (current?.kind === 'pp-ocr') {
+    const bitmap = await createImageBitmap(image)
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    const result = await current.service.recognize(canvas)
+    const lines = result.lines
+      .flat()
+      .map(({ text, box, confidence }) => ({ text, box, confidence }))
+    return { text: result.text, lines, ms: performance.now() - started }
+  }
+  if (current?.kind !== 'glm-ocr') throw new WorkerError('failed', 'No OCR Model is loaded')
+  stopping.reset()
+  const picture = await RawImage.fromBlob(image)
+  const messages: Message[] = [
+    { role: 'user', content: [{ type: 'image' }, { type: 'text', text: OCR_PROMPT[mode] }] },
+  ]
+  const text = current.processor.apply_chat_template(messages, {
+    add_generation_prompt: true,
+    tokenize: false,
+  }) as string
+  const inputs = await current.processor(text, picture)
+  let raw = ''
+  const streamer = new TextStreamer(current.processor.tokenizer!, {
+    skip_prompt: true,
+    skip_special_tokens: true,
+    callback_function: (delta: string) => {
+      raw += delta
+      post({ type: 'delta', id, raw })
+    },
+  })
+  await current.model.generate({
+    ...inputs,
+    max_new_tokens: OCR_MAX_TOKENS,
+    do_sample: false,
+    streamer,
+    stopping_criteria: stopping,
+  } as Parameters<PreTrainedModel['generate']>[0])
+  return { text: raw.trim(), lines: null, ms: performance.now() - started }
+}
+
 async function handle(request: Exclude<Request, { type: 'stop' }>): Promise<unknown> {
   switch (request.type) {
-    case 'cached': {
-      const cached = await Promise.all(
+    case 'cached':
+      return Promise.all(
         request.builds.map((b) =>
-          ModelRegistry.is_cached(b.repo, { dtype: b.dtype, device: 'webgpu' }).catch(() => false),
+          (isFiles(b)
+            ? filesCached(b)
+            : ModelRegistry.is_cached(b.repo, { dtype: b.dtype, device: 'webgpu' })
+          ).catch(() => false),
         ),
       )
-      return cached
-    }
     case 'load':
-      return load(request.id, request.family, request.build)
+      return load(request.id, request.model, request.build)
+    case 'recognize':
+      return recognize(request.id, request.image, request.mode)
     case 'generate':
       return generate(request.id, request.system, request.messages, request.options)
-    case 'remove':
-      if (loaded?.repo === request.build.repo) await unload()
-      await ModelRegistry.clear_cache(request.build.repo, {
-        dtype: request.build.dtype,
-        device: 'webgpu',
-      })
+    case 'remove': {
+      const { build } = request
+      if (loaded?.modelId === request.modelId) await unload()
+      if (isFiles(build)) await removeFiles(build)
+      else await ModelRegistry.clear_cache(build.repo, { dtype: build.dtype, device: 'webgpu' })
       return undefined
+    }
   }
 }
 

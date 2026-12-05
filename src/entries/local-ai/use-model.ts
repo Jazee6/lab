@@ -69,7 +69,7 @@ export function useModels(f16: boolean) {
   async function remove(target: Model) {
     const build = buildFor(target, f16)
     if (!build) return
-    await engine.remove(build)
+    await engine.remove(target, build)
     setCached((c) => ({ ...c, [target.id]: false }))
     setPhase((p) => (p?.modelId === target.id ? null : p))
   }
