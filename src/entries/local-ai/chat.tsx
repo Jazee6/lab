@@ -37,9 +37,10 @@ import { SettingsDialog } from './settings-dialog'
 import { type Pending, Thread } from './thread'
 import { useModel } from './use-model'
 
+// Named after the Entry's old slug; renaming the database would lose saved Conversations.
 const store = createConversationStore<LocalConversation>('local-llm')
 
-const KIND_LABEL = { image: m.local_llm__input_image, audio: m.local_llm__input_audio }
+const KIND_LABEL = { image: m.local_ai__input_image, audio: m.local_ai__input_audio }
 
 /** The Conversations, the Model picker and the chat; runs once WebGPU is known to work. */
 export function Chat({ f16 }: { f16: boolean }) {
@@ -127,7 +128,7 @@ export function Chat({ f16 }: { f16: boolean }) {
       })
     } catch (error) {
       if (error instanceof EngineError && error.code === 'too_long') setTooLong(true)
-      else toast.add({ title: m.local_llm__run_failed(), type: 'error' })
+      else toast.add({ title: m.local_ai__run_failed(), type: 'error' })
     } finally {
       setPending(null)
     }
@@ -223,7 +224,7 @@ export function Chat({ f16 }: { f16: boolean }) {
           {missing.length > 0 && (
             <Alert>
               <AlertDescription>
-                {m.local_llm__inputs_dropped({
+                {m.local_ai__inputs_dropped({
                   name: model.name,
                   kinds: missing.map((k) => KIND_LABEL[k]()).join(' / '),
                 })}
@@ -232,7 +233,7 @@ export function Chat({ f16 }: { f16: boolean }) {
           )}
           {tooLong && (
             <Alert variant="destructive">
-              <AlertDescription>{m.local_llm__too_long()}</AlertDescription>
+              <AlertDescription>{m.local_ai__too_long()}</AlertDescription>
               <AlertAction>
                 <Button size="sm" variant="outline" onClick={() => select(null)}>
                   {m.conversation_new()}

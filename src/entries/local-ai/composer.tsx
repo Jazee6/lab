@@ -57,7 +57,7 @@ function useRecorder(onClip: (blob: Blob) => void) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      toast.add({ title: m.local_llm__mic_denied(), type: 'error' })
+      toast.add({ title: m.local_ai__mic_denied(), type: 'error' })
       return
     }
     const chunks: Blob[] = []
@@ -113,7 +113,7 @@ export function Composer({
   const recorder = useRecorder((blob) =>
     setAttachments((current) => [
       ...current,
-      { id: crypto.randomUUID(), kind: 'audio', name: m.local_llm__recording(), blob },
+      { id: crypto.randomUUID(), kind: 'audio', name: m.local_ai__recording(), blob },
     ]),
   )
   const canSend = ready && !busy && !recorder.recording && (text.trim() !== '' || usable.length > 0)
@@ -124,7 +124,7 @@ export function Composer({
       const kind = attachmentKind(file.type)
       if (!kind || !kinds.includes(kind)) {
         toast.add({
-          title: m.local_llm__attachment_unsupported({ name: file.name }),
+          title: m.local_ai__attachment_unsupported({ name: file.name }),
           type: 'error',
         })
         continue
@@ -133,7 +133,7 @@ export function Composer({
         const seconds = await audioDuration(file).catch(() => Infinity)
         if (seconds > AUDIO_MAX_SECONDS) {
           toast.add({
-            title: m.local_llm__audio_too_long({ name: file.name, seconds: AUDIO_MAX_SECONDS }),
+            title: m.local_ai__audio_too_long({ name: file.name, seconds: AUDIO_MAX_SECONDS }),
             type: 'error',
           })
           continue
@@ -184,7 +184,7 @@ export function Composer({
                 </AttachmentContent>
                 <AttachmentActions>
                   <AttachmentAction
-                    aria-label={m.local_llm__remove_attachment({ name: a.name })}
+                    aria-label={m.local_ai__remove_attachment({ name: a.name })}
                     onClick={() =>
                       setAttachments((current) => current.filter((x) => x.id !== a.id))
                     }
@@ -199,8 +199,8 @@ export function Composer({
         <InputGroupTextarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={m.local_llm__placeholder()}
-          aria-label={m.local_llm__input()}
+          placeholder={m.local_ai__placeholder()}
+          aria-label={m.local_ai__input()}
           className="max-h-48 min-h-14"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -222,7 +222,7 @@ export function Composer({
               type="button"
               size="icon-sm"
               variant="ghost"
-              aria-label={m.local_llm__attach()}
+              aria-label={m.local_ai__attach()}
               onClick={() => fileRef.current?.click()}
             >
               <PaperclipIcon />
@@ -234,7 +234,7 @@ export function Composer({
               size="icon-sm"
               variant={recorder.recording ? 'destructive' : 'ghost'}
               aria-label={
-                recorder.recording ? m.local_llm__stop_recording() : m.local_llm__record()
+                recorder.recording ? m.local_ai__stop_recording() : m.local_ai__record()
               }
               aria-pressed={recorder.recording}
               onClick={() => (recorder.recording ? recorder.stop() : void recorder.start())}
@@ -251,13 +251,13 @@ export function Composer({
                   pressed={thinking}
                   disabled={busy}
                   onPressedChange={onThinkingChange}
-                  aria-label={m.local_llm__thinking_toggle()}
+                  aria-label={m.local_ai__thinking_toggle()}
                 />
               }
             >
               <BrainIcon />
             </TooltipTrigger>
-            <TooltipContent>{m.local_llm__thinking_toggle()}</TooltipContent>
+            <TooltipContent>{m.local_ai__thinking_toggle()}</TooltipContent>
           </Tooltip>
           {tools}
           <div className="ms-auto flex items-center gap-1">
@@ -267,7 +267,7 @@ export function Composer({
                 type="button"
                 size="icon-sm"
                 variant="default"
-                aria-label={m.local_llm__stop()}
+                aria-label={m.local_ai__stop()}
                 onClick={onStop}
               >
                 <SquareIcon />
@@ -278,7 +278,7 @@ export function Composer({
                 size="icon-sm"
                 variant="default"
                 disabled={!canSend}
-                aria-label={m.local_llm__send()}
+                aria-label={m.local_ai__send()}
               >
                 <ArrowUpIcon />
               </InputGroupButton>

@@ -42,10 +42,10 @@ export function ModelPicker({
         />
         {model.name}
         <span className="text-muted-foreground ms-auto ps-2 text-xs tabular-nums">
-          {build ? formatBytes(build.bytes, locale) : m.local_llm__needs_f16_short()}
+          {build ? formatBytes(build.bytes, locale) : m.local_ai__needs_f16_short()}
         </span>
         <span className="sr-only">
-          {cached?.[id] ? m.local_llm__downloaded() : m.local_llm__not_downloaded()}
+          {cached?.[id] ? m.local_ai__downloaded() : m.local_ai__not_downloaded()}
         </span>
       </span>
     )
@@ -57,7 +57,7 @@ export function ModelPicker({
       disabled={disabled}
       onValueChange={(id) => id && onChange(id)}
     >
-      <SelectTrigger aria-label={m.local_llm__model()} className="min-w-56">
+      <SelectTrigger aria-label={m.local_ai__model()} className="min-w-56">
         <SelectValue>{(id: string) => label(id)}</SelectValue>
       </SelectTrigger>
       <SelectContent align="end" alignItemWithTrigger={false}>

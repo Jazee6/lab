@@ -40,7 +40,7 @@ function Reasoning({ text, running }: { text: string; running: boolean }) {
             <TraceIcon>
               <BrainIcon />
             </TraceIcon>
-            <TraceTitle>{running ? m.local_llm__thinking() : m.local_llm__thought()}</TraceTitle>
+            <TraceTitle>{running ? m.local_ai__thinking() : m.local_ai__thought()}</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -60,8 +60,8 @@ function Footer({ modelId, stats }: { modelId?: string; stats?: Stats }) {
     name,
     stats &&
       stats.tokensPerSecond > 0 &&
-      m.local_llm__tokens_per_second({ value: format.format(stats.tokensPerSecond) }),
-    stats && m.local_llm__first_token({ value: format.format(stats.ttftMs / 1000) }),
+      m.local_ai__tokens_per_second({ value: format.format(stats.tokensPerSecond) }),
+    stats && m.local_ai__first_token({ value: format.format(stats.ttftMs / 1000) }),
   ].filter(Boolean)
   return <p className="text-muted-foreground text-xs">{parts.join(' · ')}</p>
 }
@@ -120,7 +120,7 @@ export function Thread({
                 <div className="flex flex-col gap-6">
                   {index > 0 && message.id === conversation.contextStart && (
                     <Marker variant="separator">
-                      <MarkerContent>{m.local_llm__context_cut()}</MarkerContent>
+                      <MarkerContent>{m.local_ai__context_cut()}</MarkerContent>
                     </Marker>
                   )}
                   {message.role === 'user' ? (
@@ -142,7 +142,7 @@ export function Thread({
                       <Markdown streaming>{pending.text}</Markdown>
                     ) : (
                       !pending.reasoning && (
-                        <span className="shimmer text-sm">{m.local_llm__waiting()}</span>
+                        <span className="shimmer text-sm">{m.local_ai__waiting()}</span>
                       )
                     )}
                   </MessageContent>
@@ -153,7 +153,7 @@ export function Thread({
         </MessageScrollerViewport>
         <MessageScrollerButton>
           <ArrowDownIcon />
-          <span className="sr-only">{m.local_llm__scroll_to_end()}</span>
+          <span className="sr-only">{m.local_ai__scroll_to_end()}</span>
         </MessageScrollerButton>
       </MessageScroller>
     </MessageScrollerProvider>

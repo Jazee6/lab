@@ -30,7 +30,7 @@ function useGpu(enabled: boolean) {
   return gpu
 }
 
-export function LocalLlmPage() {
+export function LocalAiPage() {
   const isClient = useIsClient()
   const gpu = useGpu(isClient)
   const title = <PageTitle title={entry.title[getLocale()]} icon={entryIcons[entry.icon]} />
@@ -44,8 +44,8 @@ export function LocalLlmPage() {
           {title}
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>{m.local_llm__no_webgpu_title()}</EmptyTitle>
-              <EmptyDescription>{m.local_llm__no_webgpu_description()}</EmptyDescription>
+              <EmptyTitle>{m.local_ai__no_webgpu_title()}</EmptyTitle>
+              <EmptyDescription>{m.local_ai__no_webgpu_description()}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </>

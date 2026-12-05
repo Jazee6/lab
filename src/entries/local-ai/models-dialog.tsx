@@ -32,7 +32,7 @@ import { toast } from '@/shared/ui/toast'
 import { buildFor, type Model, MODELS } from './models'
 import { estimateQuota, formatBytes, type Quota } from './storage'
 
-const INPUT_LABEL = { image: m.local_llm__input_image, audio: m.local_llm__input_audio }
+const INPUT_LABEL = { image: m.local_ai__input_image, audio: m.local_ai__input_audio }
 
 /** Every Model with its size, inputs and license; downloaded ones can be deleted. Shows the storage they use. */
 export function ModelsDialog({
@@ -63,7 +63,7 @@ export function ModelsDialog({
       await onRemove(model)
       setQuota(await estimateQuota())
     } catch {
-      toast.add({ title: m.local_llm__delete_failed(), type: 'error' })
+      toast.add({ title: m.local_ai__delete_failed(), type: 'error' })
     }
   }
 
@@ -72,19 +72,19 @@ export function ModelsDialog({
       <ItemGroup>
         {MODELS.map((model) => {
           const build = buildFor(model, f16)
-          const inputs = [m.local_llm__input_text(), ...model.inputs.map((k) => INPUT_LABEL[k]())]
+          const inputs = [m.local_ai__input_text(), ...model.inputs.map((k) => INPUT_LABEL[k]())]
           return (
             <Item key={model.id} variant="outline">
               <ItemContent>
                 <ItemTitle>
                   {model.name}
                   {cached?.[model.id] && (
-                    <Badge variant="secondary">{m.local_llm__downloaded()}</Badge>
+                    <Badge variant="secondary">{m.local_ai__downloaded()}</Badge>
                   )}
                 </ItemTitle>
                 <ItemDescription>
                   {[
-                    build ? formatBytes(build.bytes, locale) : m.local_llm__needs_f16(),
+                    build ? formatBytes(build.bytes, locale) : m.local_ai__needs_f16(),
                     inputs.join(' · '),
                   ].join(' — ')}
                 </ItemDescription>
@@ -104,7 +104,7 @@ export function ModelsDialog({
                     variant="ghost"
                     size="icon-sm"
                     disabled={disabled}
-                    aria-label={m.local_llm__delete_model({ name: model.name })}
+                    aria-label={m.local_ai__delete_model({ name: model.name })}
                     onClick={() => {
                       setDeleting(model)
                       setConfirming(true)
@@ -121,9 +121,9 @@ export function ModelsDialog({
       {quota && quota.quota > 0 && (
         <div className="flex flex-col gap-2">
           <div className="text-muted-foreground flex justify-between gap-3 text-sm">
-            <span>{m.local_llm__storage()}</span>
+            <span>{m.local_ai__storage()}</span>
             <span>
-              {m.local_llm__storage_used({
+              {m.local_ai__storage_used({
                 used: formatBytes(quota.usage, locale),
                 quota: formatBytes(quota.quota, locale),
               })}
@@ -131,16 +131,16 @@ export function ModelsDialog({
           </div>
           <Progress
             value={Math.min(100, Math.round((quota.usage / quota.quota) * 100))}
-            aria-label={m.local_llm__storage()}
+            aria-label={m.local_ai__storage()}
           />
         </div>
       )}
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{m.local_llm__delete_title()}</AlertDialogTitle>
+            <AlertDialogTitle>{m.local_ai__delete_title()}</AlertDialogTitle>
             <AlertDialogDescription>
-              {m.local_llm__delete_description({ name: deleting?.name ?? '' })}
+              {m.local_ai__delete_description({ name: deleting?.name ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -160,7 +160,7 @@ export function ModelsDialog({
     </div>
   )
 
-  const trigger = <Button variant="outline" size="icon" aria-label={m.local_llm__models()} />
+  const trigger = <Button variant="outline" size="icon" aria-label={m.local_ai__models()} />
   if (desktop) {
     return (
       <Dialog open={open} onOpenChange={setOpen}>
@@ -169,7 +169,7 @@ export function ModelsDialog({
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{m.local_llm__models()}</DialogTitle>
+            <DialogTitle>{m.local_ai__models()}</DialogTitle>
           </DialogHeader>
           {body}
         </DialogContent>
@@ -183,7 +183,7 @@ export function ModelsDialog({
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>{m.local_llm__models()}</DrawerTitle>
+          <DrawerTitle>{m.local_ai__models()}</DrawerTitle>
         </DrawerHeader>
         <div className="max-h-[70dvh] overflow-y-auto p-4">{body}</div>
       </DrawerContent>

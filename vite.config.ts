@@ -44,7 +44,7 @@ function dropOrtWasm(): Plugin {
 export default defineConfig(({ isPreview }) => ({
   resolve: { tsconfigPaths: true },
   publicDir: '.generated/public',
-  // The Local LLM inference worker loads onnxruntime-web, which code-splits with dynamic imports.
+  // The Local AI inference worker loads onnxruntime-web, which code-splits with dynamic imports.
   worker: { format: 'es', plugins: () => [dropOrtWasm()] },
   plugins: [
     seoAssets(),

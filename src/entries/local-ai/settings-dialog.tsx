@@ -16,10 +16,10 @@ import { DEFAULT_SETTINGS, LIMITS, type Settings } from './settings'
 type Numeric = keyof typeof LIMITS
 
 const LABEL: Record<Numeric, () => string> = {
-  temperature: m.local_llm__temperature,
-  topP: m.local_llm__top_p,
-  topK: m.local_llm__top_k,
-  maxNewTokens: m.local_llm__max_tokens,
+  temperature: m.local_ai__temperature,
+  topP: m.local_ai__top_p,
+  topK: m.local_ai__top_k,
+  maxNewTokens: m.local_ai__max_tokens,
 }
 
 /** System prompt and sampling for every Conversation, in a Dialog (a Drawer on mobile). */
@@ -36,18 +36,18 @@ export function SettingsDialog({
   const desktop = useMediaQuery('(min-width: 48rem)')
   const format = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 })
   const trigger = (
-    <InputGroupButton size="icon-sm" variant="ghost" aria-label={m.local_llm__settings()} />
+    <InputGroupButton size="icon-sm" variant="ghost" aria-label={m.local_ai__settings()} />
   )
   const body = (
     <FieldGroup>
       <Field>
-        <FieldLabel htmlFor="local-llm-system">{m.local_llm__system_prompt()}</FieldLabel>
+        <FieldLabel htmlFor="local-ai-system">{m.local_ai__system_prompt()}</FieldLabel>
         <Textarea
-          id="local-llm-system"
+          id="local-ai-system"
           rows={4}
           className="max-h-60"
           disabled={locked}
-          placeholder={m.local_llm__system_prompt_placeholder()}
+          placeholder={m.local_ai__system_prompt_placeholder()}
           value={settings.systemPrompt}
           onChange={(e) => onChange({ systemPrompt: e.target.value })}
         />
@@ -55,13 +55,13 @@ export function SettingsDialog({
       {(Object.keys(LIMITS) as Numeric[]).map((key) => (
         <Field key={key}>
           <div className="flex items-center justify-between gap-3">
-            <FieldLabel id={`local-llm-${key}`}>{LABEL[key]()}</FieldLabel>
+            <FieldLabel id={`local-ai-${key}`}>{LABEL[key]()}</FieldLabel>
             <span className="text-muted-foreground text-sm tabular-nums">
               {format.format(settings[key])}
             </span>
           </div>
           <Slider
-            aria-labelledby={`local-llm-${key}`}
+            aria-labelledby={`local-ai-${key}`}
             disabled={locked}
             min={LIMITS[key].min}
             max={LIMITS[key].max}
@@ -88,7 +88,7 @@ export function SettingsDialog({
         }
       >
         <RotateCcwIcon data-icon="inline-start" />
-        {m.local_llm__reset_sampling()}
+        {m.local_ai__reset_sampling()}
       </Button>
     </FieldGroup>
   )
@@ -101,7 +101,7 @@ export function SettingsDialog({
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{m.local_llm__settings()}</DialogTitle>
+            <DialogTitle>{m.local_ai__settings()}</DialogTitle>
           </DialogHeader>
           {body}
         </DialogContent>
@@ -115,7 +115,7 @@ export function SettingsDialog({
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>{m.local_llm__settings()}</DrawerTitle>
+          <DrawerTitle>{m.local_ai__settings()}</DrawerTitle>
         </DrawerHeader>
         <div className="max-h-[70dvh] overflow-y-auto p-4">{body}</div>
       </DrawerContent>

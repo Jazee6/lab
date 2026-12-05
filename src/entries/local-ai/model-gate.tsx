@@ -40,40 +40,40 @@ export function ModelGate({
 
   const title =
     status.kind === 'unsupported'
-      ? m.local_llm__unsupported_title({ name: model.name })
+      ? m.local_ai__unsupported_title({ name: model.name })
       : status.kind === 'download' || downloading
-        ? m.local_llm__download_title({ name: model.name })
+        ? m.local_ai__download_title({ name: model.name })
         : status.kind === 'failed'
-          ? m.local_llm__failed_title({ name: model.name })
-          : m.local_llm__loading_title({ name: model.name })
+          ? m.local_ai__failed_title({ name: model.name })
+          : m.local_ai__loading_title({ name: model.name })
   const description =
     status.kind === 'unsupported'
-      ? m.local_llm__needs_f16()
+      ? m.local_ai__needs_f16()
       : status.kind === 'failed'
         ? status.downloading
-          ? m.local_llm__download_failed()
-          : m.local_llm__load_failed()
+          ? m.local_ai__download_failed()
+          : m.local_ai__load_failed()
         : status.kind === 'download' || downloading
-          ? m.local_llm__download_description({ size })
-          : m.local_llm__loading_description()
+          ? m.local_ai__download_description({ size })
+          : m.local_ai__loading_description()
 
   const action =
     status.kind === 'failed' ? (
       <Button variant="outline" size={compact ? 'sm' : 'default'} onClick={onRetry}>
         <RotateCcwIcon data-icon="inline-start" />
-        {m.local_llm__retry()}
+        {m.local_ai__retry()}
       </Button>
     ) : status.kind === 'download' || downloading ? (
       <Button size={compact ? 'sm' : 'default'} disabled={busy} onClick={onDownload}>
         {busy ? <Spinner data-icon="inline-start" /> : <DownloadIcon data-icon="inline-start" />}
-        {m.local_llm__download({ size })}
+        {m.local_ai__download({ size })}
       </Button>
     ) : null
 
   const bar = busy && (
     <Progress
       value={progress}
-      aria-label={downloading ? m.local_llm__download_progress() : m.local_llm__load_progress()}
+      aria-label={downloading ? m.local_ai__download_progress() : m.local_ai__load_progress()}
       className={compact ? 'w-full' : 'w-full max-w-xs'}
     />
   )

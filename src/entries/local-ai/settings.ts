@@ -29,6 +29,7 @@ export const LIMITS = {
   maxNewTokens: { min: 128, max: 4096, step: 128 },
 } as const
 
+// The Entry's old slug; kept so saved settings survive the rename.
 const STORAGE_KEY = 'local-llm:settings'
 
 /** Fills in defaults and drops what no longer applies, such as a Model that left the catalog. */
