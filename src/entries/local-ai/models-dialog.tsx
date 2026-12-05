@@ -29,12 +29,26 @@ import {
 import { Progress } from '@/shared/ui/progress'
 import { toast } from '@/shared/ui/toast'
 
-import { buildFor, type Model, MODELS } from './models'
+import { buildFor, type Model, modelsFor } from './models'
 import { estimateQuota, formatBytes, type Quota } from './storage'
+import { TASK_NAME } from './task-picker'
+import { TASKS } from './tasks'
 
 const INPUT_LABEL = { image: m.local_ai__input_image, audio: m.local_ai__input_audio }
 
-/** Every Model with its size, inputs and license; downloaded ones can be deleted. Shows the storage they use. */
+/** What a Model takes in, beyond its size. */
+function describe(model: Model): string {
+  switch (model.task) {
+    case 'chat':
+      return [m.local_ai__input_text(), ...model.inputs.map((k) => INPUT_LABEL[k]())].join(' · ')
+  }
+}
+
+const GROUPS = TASKS.map((task) => ({ task, models: modelsFor(task) })).filter(
+  (g) => g.models.length > 0,
+)
+
+/** Every Model, grouped by Task, with its size, inputs and license; downloaded ones can be deleted. Shows the storage they use. */
 export function ModelsDialog({
   f16,
   cached,
@@ -69,55 +83,61 @@ export function ModelsDialog({
 
   const body = (
     <div className="flex flex-col gap-4">
-      <ItemGroup>
-        {MODELS.map((model) => {
-          const build = buildFor(model, f16)
-          const inputs = [m.local_ai__input_text(), ...model.inputs.map((k) => INPUT_LABEL[k]())]
-          return (
-            <Item key={model.id} variant="outline">
-              <ItemContent>
-                <ItemTitle>
-                  {model.name}
+      {GROUPS.map(({ task, models }) => (
+        <section key={task} className="flex flex-col gap-2">
+          {GROUPS.length > 1 && (
+            <h3 className="text-muted-foreground text-sm font-medium">{TASK_NAME[task]()}</h3>
+          )}
+          <ItemGroup>
+            {models.map((model) => {
+              const build = buildFor(model, f16)
+              return (
+                <Item key={model.id} variant="outline">
+                  <ItemContent>
+                    <ItemTitle>
+                      {model.name}
+                      {cached?.[model.id] && (
+                        <Badge variant="secondary">{m.local_ai__downloaded()}</Badge>
+                      )}
+                    </ItemTitle>
+                    <ItemDescription>
+                      {[
+                        build ? formatBytes(build.bytes, locale) : m.local_ai__needs_f16(),
+                        describe(model),
+                      ].join(' — ')}
+                    </ItemDescription>
+                    <a
+                      href={model.license.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-muted-foreground hover:text-foreground flex w-fit items-center gap-1 text-xs underline-offset-4 hover:underline"
+                    >
+                      {model.license.name}
+                      <ExternalLinkIcon aria-hidden className="size-3" />
+                    </a>
+                  </ItemContent>
                   {cached?.[model.id] && (
-                    <Badge variant="secondary">{m.local_ai__downloaded()}</Badge>
+                    <ItemActions>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled}
+                        aria-label={m.local_ai__delete_model({ name: model.name })}
+                        onClick={() => {
+                          setDeleting(model)
+                          setConfirming(true)
+                        }}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </ItemActions>
                   )}
-                </ItemTitle>
-                <ItemDescription>
-                  {[
-                    build ? formatBytes(build.bytes, locale) : m.local_ai__needs_f16(),
-                    inputs.join(' · '),
-                  ].join(' — ')}
-                </ItemDescription>
-                <a
-                  href={model.license.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-muted-foreground hover:text-foreground flex w-fit items-center gap-1 text-xs underline-offset-4 hover:underline"
-                >
-                  {model.license.name}
-                  <ExternalLinkIcon aria-hidden className="size-3" />
-                </a>
-              </ItemContent>
-              {cached?.[model.id] && (
-                <ItemActions>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={disabled}
-                    aria-label={m.local_ai__delete_model({ name: model.name })}
-                    onClick={() => {
-                      setDeleting(model)
-                      setConfirming(true)
-                    }}
-                  >
-                    <Trash2Icon />
-                  </Button>
-                </ItemActions>
-              )}
-            </Item>
-          )
-        })}
-      </ItemGroup>
+                </Item>
+              )
+            })}
+          </ItemGroup>
+        </section>
+      ))}
       {quota && quota.quota > 0 && (
         <div className="flex flex-col gap-2">
           <div className="text-muted-foreground flex justify-between gap-3 text-sm">

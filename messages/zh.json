@@ -367,5 +367,7 @@
   "local_ai__top_k": "Top-k",
   "local_ai__top_p": "Top-p",
   "local_ai__unsupported_title": "{name} 无法在这块 GPU 上运行",
-  "local_ai__waiting": "正在读取…"
+  "local_ai__waiting": "正在读取…",
+  "local_ai__task": "任务",
+  "local_ai__task_chat": "对话"
 }

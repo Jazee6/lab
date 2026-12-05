@@ -1,5 +1,7 @@
 import type { AttachmentKind } from '@/shared/ai/conversation'
 
+import type { Task } from './tasks'
+
 /** How a Model's architecture is loaded and prompted. */
 export type Family = 'qwen3_5' | 'gemma4' | 'lfm3'
 
@@ -17,19 +19,28 @@ export type Build = {
   bytes: number
 }
 
-export type Model = {
+type BaseModel = {
   id: string
   name: string
+  license: { name: string; url: string }
+  /** `f16` needs the GPU's `shader-f16` feature; `f32` is the fallback, absent when there is none. */
+  builds: { f16: Build; f32?: Build }
+}
+
+export type ChatModel = BaseModel & {
+  task: 'chat'
   family: Family
   /** Input kinds besides text. */
   inputs: readonly AttachmentKind[]
   thinking: ThinkingStyle
-  license: { name: string; url: string }
   /** Tokens of prompt plus reply the page lets the Model hold; far below its native window, to fit in GPU memory. */
   contextBudget: number
-  /** `f16` needs the GPU's `shader-f16` feature; `f32` is the fallback, absent when there is none. */
-  builds: { f16: Build; f32?: Build }
 }
+
+/** Every Model belongs to exactly one Task. */
+export type Model = ChatModel
+
+type ModelOf<T extends Task> = Extract<Model, { task: T }>
 
 const APACHE = { name: 'Apache-2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' }
 
@@ -37,6 +48,7 @@ export const MODELS: readonly Model[] = [
   {
     id: 'qwen3.5-0.8b',
     name: 'Qwen3.5 0.8B',
+    task: 'chat',
     family: 'qwen3_5',
     inputs: ['image'],
     thinking: 'think-tag',
@@ -58,6 +70,7 @@ export const MODELS: readonly Model[] = [
   {
     id: 'qwen3.5-2b',
     name: 'Qwen3.5 2B',
+    task: 'chat',
     family: 'qwen3_5',
     inputs: ['image'],
     thinking: 'think-tag',
@@ -79,6 +92,7 @@ export const MODELS: readonly Model[] = [
   {
     id: 'gemma-4-e2b',
     name: 'Gemma 4 E2B',
+    task: 'chat',
     family: 'gemma4',
     inputs: ['image', 'audio'],
     thinking: 'channel',
@@ -111,6 +125,7 @@ export const MODELS: readonly Model[] = [
   {
     id: 'lfm3-1.7b',
     name: 'LFM3 1.7B',
+    task: 'chat',
     family: 'lfm3',
     inputs: [],
     thinking: 'think-tag',
@@ -130,10 +145,19 @@ export const MODELS: readonly Model[] = [
   },
 ]
 
-export const DEFAULT_MODEL_ID = 'qwen3.5-0.8b'
+/** The Model each Task starts with. */
+export const DEFAULT_MODEL_IDS: Record<Task, string> = { chat: 'qwen3.5-0.8b' }
 
-export function findModel(id: string | null | undefined): Model | undefined {
-  return MODELS.find((m) => m.id === id)
+export function modelsFor<T extends Task>(task: T): ModelOf<T>[] {
+  return MODELS.filter((m): m is ModelOf<T> => m.task === task)
+}
+
+/** The Model with this id, if it belongs to `task`. */
+export function findModel<T extends Task>(
+  id: string | null | undefined,
+  task: T,
+): ModelOf<T> | undefined {
+  return modelsFor(task).find((m) => m.id === id)
 }
 
 /** The build this GPU can run, or undefined when the Model needs f16 and the GPU lacks it. */

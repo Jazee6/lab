@@ -1,6 +1,6 @@
 import type { AttachmentKind, BaseMessage, SavedConversation } from '@/shared/ai/conversation'
 
-import type { Model } from './models'
+import type { ChatModel } from './models'
 
 /** How fast a reply was written. */
 export type Stats = {
@@ -36,7 +36,7 @@ export type ChatMessage = {
 /** The attachment kinds the messages use that the Model can't take. */
 export function unsupportedKinds(
   messages: readonly LocalMessage[],
-  model: Model,
+  model: ChatModel,
 ): AttachmentKind[] {
   const used = new Set(messages.flatMap((m) => m.attachments.map((a) => a.kind)))
   return (['image', 'audio'] as const).filter((k) => used.has(k) && !model.inputs.includes(k))
@@ -48,7 +48,7 @@ export function unsupportedKinds(
  */
 export async function toChatMessages(
   messages: readonly LocalMessage[],
-  model: Model,
+  model: ChatModel,
   decode: (blob: Blob, id: string) => Promise<Float32Array>,
 ): Promise<ChatMessage[]> {
   return Promise.all(

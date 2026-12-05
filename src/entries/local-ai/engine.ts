@@ -1,5 +1,5 @@
 import type { ChatMessage } from './conversation'
-import type { Build, Model } from './models'
+import type { Build, ChatModel } from './models'
 import type { ErrorCode, GenerateOptions, GenerateResult, Request, Response } from './protocol'
 
 export class EngineError extends Error {
@@ -71,7 +71,7 @@ class Engine {
   }
 
   /** Downloads the Model if needed and loads it onto the GPU, unloading any other. */
-  async load(model: Model, build: Build, onProgress: (loaded: number, total: number) => void) {
+  async load(model: ChatModel, build: Build, onProgress: (loaded: number, total: number) => void) {
     await this.call({ type: 'load', family: model.family, build }, { onProgress })
   }
 

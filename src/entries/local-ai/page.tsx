@@ -10,6 +10,9 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { Chat } from './chat'
 import entry from './entry'
 import { type Gpu, probeGpu } from './gpu'
+import { TaskPicker } from './task-picker'
+import type { Task } from './tasks'
+import { useModels } from './use-model'
 
 const subscribeNothing = () => () => {}
 
@@ -30,7 +33,33 @@ function useGpu(enabled: boolean) {
   return gpu
 }
 
-export function LocalAiPage() {
+/** The Task views, sharing which Models are downloaded and the one on the GPU. */
+function Workspace({
+  f16,
+  task,
+  onTaskChange,
+}: {
+  f16: boolean
+  task: Task
+  onTaskChange: (task: Task) => void
+}) {
+  const models = useModels(f16)
+  const taskPicker = (disabled: boolean) => (
+    <TaskPicker value={task} disabled={disabled || models.loading} onChange={onTaskChange} />
+  )
+  switch (task) {
+    case 'chat':
+      return <Chat models={models} taskPicker={taskPicker} />
+  }
+}
+
+export function LocalAiPage({
+  task,
+  onTaskChange,
+}: {
+  task: Task
+  onTaskChange: (task: Task) => void
+}) {
   const isClient = useIsClient()
   const gpu = useGpu(isClient)
   const title = <PageTitle title={entry.title[getLocale()]} icon={entryIcons[entry.icon]} />
@@ -38,7 +67,7 @@ export function LocalAiPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
       {gpu ? (
-        <Chat f16={gpu.f16} />
+        <Workspace f16={gpu.f16} task={task} onTaskChange={onTaskChange} />
       ) : gpu === null ? (
         <>
           {title}

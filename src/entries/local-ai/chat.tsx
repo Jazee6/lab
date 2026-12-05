@@ -1,5 +1,5 @@
 import { MessageSquareIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -29,24 +29,33 @@ import { engine, EngineError } from './engine'
 import entry from './entry'
 import { ModelGate } from './model-gate'
 import { ModelPicker } from './model-picker'
-import { findModel } from './models'
+import { findModel, modelsFor } from './models'
 import { ModelsDialog } from './models-dialog'
 import { splitReasoning } from './reasoning'
 import { useSettings } from './settings'
 import { SettingsDialog } from './settings-dialog'
 import { type Pending, Thread } from './thread'
-import { useModel } from './use-model'
+import { type Models, useModel } from './use-model'
 
 // Named after the Entry's old slug; renaming the database would lose saved Conversations.
 const store = createConversationStore<LocalConversation>('local-llm')
 
 const KIND_LABEL = { image: m.local_ai__input_image, audio: m.local_ai__input_audio }
 
-/** The Conversations, the Model picker and the chat; runs once WebGPU is known to work. */
-export function Chat({ f16 }: { f16: boolean }) {
+const CHAT_MODELS = modelsFor('chat')
+
+/** The chat Task: the Conversations, the Model picker and the chat. Runs once WebGPU is known to work. */
+export function Chat({
+  models,
+  taskPicker,
+}: {
+  models: Models
+  taskPicker: (disabled: boolean) => ReactNode
+}) {
   const [settings, updateSettings] = useSettings()
-  const model = findModel(settings.modelId)!
-  const { status, cached, download, retry, remove: removeModel } = useModel(model, f16)
+  const model = findModel(settings.modelId, 'chat')!
+  const { f16, cached } = models
+  const { status, download, retry } = useModel(models, model)
   const { conversations, save, remove } = useConversations(store)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [draft, setDraft] = useState(() => newConversation<LocalMessage>(Date.now()))
@@ -174,25 +183,29 @@ export function Chat({ f16 }: { f16: boolean }) {
         title={entry.title[getLocale()]}
         icon={entryIcons[entry.icon]}
         action={
-          <ButtonGroup>
-            <ModelPicker
-              value={model.id}
-              f16={f16}
-              cached={cached}
-              disabled={busy || status.kind === 'loading'}
-              onChange={(modelId) => {
-                updateSettings({ modelId })
-                setUsage(null)
-                setTooLong(false)
-              }}
-            />
-            <ModelsDialog
-              f16={f16}
-              cached={cached}
-              disabled={busy || status.kind === 'loading'}
-              onRemove={removeModel}
-            />
-          </ButtonGroup>
+          <div className="flex flex-wrap items-center gap-2">
+            {taskPicker(busy)}
+            <ButtonGroup>
+              <ModelPicker
+                models={CHAT_MODELS}
+                value={model.id}
+                f16={f16}
+                cached={cached}
+                disabled={busy || status.kind === 'loading'}
+                onChange={(modelId) => {
+                  updateSettings({ modelId })
+                  setUsage(null)
+                  setTooLong(false)
+                }}
+              />
+              <ModelsDialog
+                f16={f16}
+                cached={cached}
+                disabled={busy || status.kind === 'loading'}
+                onRemove={models.remove}
+              />
+            </ButtonGroup>
+          </div>
         }
       />
       <div className="grid h-[calc(100dvh-11.5rem)] min-h-[28rem] grid-rows-[minmax(0,1fr)] gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">

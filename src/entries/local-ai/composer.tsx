@@ -233,9 +233,7 @@ export function Composer({
               type="button"
               size="icon-sm"
               variant={recorder.recording ? 'destructive' : 'ghost'}
-              aria-label={
-                recorder.recording ? m.local_ai__stop_recording() : m.local_ai__record()
-              }
+              aria-label={recorder.recording ? m.local_ai__stop_recording() : m.local_ai__record()}
               aria-pressed={recorder.recording}
               onClick={() => (recorder.recording ? recorder.stop() : void recorder.start())}
             >

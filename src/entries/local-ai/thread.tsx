@@ -53,7 +53,7 @@ function Reasoning({ text, running }: { text: string; running: boolean }) {
 
 /** Which Model wrote the reply, and how fast. */
 function Footer({ modelId, stats }: { modelId?: string; stats?: Stats }) {
-  const name = findModel(modelId)?.name
+  const name = findModel(modelId, 'chat')?.name
   if (!name && !stats) return null
   const format = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
   const parts = [

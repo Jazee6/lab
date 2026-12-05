@@ -10,8 +10,8 @@ import {
 } from './conversation'
 import { findModel } from './models'
 
-const qwen = findModel('qwen3.5-0.8b')!
-const lfm = findModel('lfm3-1.7b')!
+const qwen = findModel('qwen3.5-0.8b', 'chat')!
+const lfm = findModel('lfm3-1.7b', 'chat')!
 const image = new Blob(['i'], { type: 'image/png' })
 const audio = new Blob(['a'], { type: 'audio/wav' })
 const samples = new Float32Array([0.5])

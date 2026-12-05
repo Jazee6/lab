@@ -10,17 +10,19 @@ import {
   SelectValue,
 } from '@/shared/ui/select'
 
-import { buildFor, findModel, MODELS } from './models'
+import { buildFor, type Model } from './models'
 import { formatBytes } from './storage'
 
-/** Picks the Model to chat with; a dot marks the downloaded ones. */
+/** Picks a Task's Model; a dot marks the downloaded ones. */
 export function ModelPicker({
+  models,
   value,
   f16,
   cached,
   disabled,
   onChange,
 }: {
+  models: readonly Model[]
   value: string
   f16: boolean
   cached: Record<string, boolean> | null
@@ -29,7 +31,7 @@ export function ModelPicker({
 }) {
   const locale = getLocale()
   const label = (id: string) => {
-    const model = findModel(id)!
+    const model = models.find((candidate) => candidate.id === id)!
     const build = buildFor(model, f16)
     return (
       <span className="flex w-full items-center gap-2">
@@ -52,7 +54,7 @@ export function ModelPicker({
   }
   return (
     <Select
-      items={MODELS.map((model) => ({ value: model.id, label: model.name }))}
+      items={models.map((model) => ({ value: model.id, label: model.name }))}
       value={value}
       disabled={disabled}
       onValueChange={(id) => id && onChange(id)}
@@ -62,7 +64,7 @@ export function ModelPicker({
       </SelectTrigger>
       <SelectContent align="end" alignItemWithTrigger={false}>
         <SelectGroup>
-          {MODELS.map((model) => (
+          {models.map((model) => (
             <SelectItem key={model.id} value={model.id} disabled={!buildFor(model, f16)}>
               {label(model.id)}
             </SelectItem>

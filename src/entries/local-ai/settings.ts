@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { DEFAULT_MODEL_ID, findModel } from './models'
+import { DEFAULT_MODEL_IDS, findModel } from './models'
 
 export type Settings = {
   modelId: string
@@ -13,7 +13,7 @@ export type Settings = {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  modelId: DEFAULT_MODEL_ID,
+  modelId: DEFAULT_MODEL_IDS.chat,
   systemPrompt: '',
   temperature: 0.7,
   topP: 0.95,
@@ -40,7 +40,7 @@ export function parseSettings(value: unknown): Settings {
     if (typeof saved[key] === typeof DEFAULT_SETTINGS[key])
       Object.assign(merged, { [key]: saved[key] })
   }
-  if (!findModel(merged.modelId)) merged.modelId = DEFAULT_MODEL_ID
+  if (!findModel(merged.modelId, 'chat')) merged.modelId = DEFAULT_MODEL_IDS.chat
   for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
     merged[key] = Math.min(LIMITS[key].max, Math.max(LIMITS[key].min, merged[key]))
   }

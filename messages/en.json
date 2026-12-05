@@ -367,5 +367,7 @@
   "local_ai__top_k": "Top-k",
   "local_ai__top_p": "Top-p",
   "local_ai__unsupported_title": "{name} can’t run on this GPU",
-  "local_ai__waiting": "Reading…"
+  "local_ai__waiting": "Reading…",
+  "local_ai__task": "Task",
+  "local_ai__task_chat": "Chat"
 }
