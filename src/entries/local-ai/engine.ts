@@ -8,6 +8,7 @@ import type {
   OcrResult,
   Request,
   Response,
+  SpeakResult,
   TranscribeResult,
 } from './protocol'
 
@@ -117,6 +118,15 @@ class Engine {
       { type: 'transcribe', pieces, language },
       { onDelta },
     )) as TranscribeResult
+  }
+
+  /** Reads text aloud piece by piece; `onProgress` counts the pieces done. */
+  async speak(
+    pieces: string[],
+    options: { language: string; voice: string; speed: number },
+    onProgress: (done: number, total: number) => void,
+  ): Promise<SpeakResult> {
+    return (await this.call({ type: 'speak', pieces, ...options }, { onProgress })) as SpeakResult
   }
 
   async remove(model: Model, build: Build) {

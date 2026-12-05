@@ -401,5 +401,18 @@
   "local_ai__asr_failed": "Couldn’t transcribe the audio",
   "local_ai__asr_nothing": "No speech found",
   "local_ai__asr_truncated": "Only the first {minutes} minutes are transcribed.",
-  "local_ai__output_languages": "{count} languages"
+  "local_ai__output_languages": "{count} languages",
+  "local_ai__task_tts": "Text to speech",
+  "local_ai__tts_text": "Text",
+  "local_ai__tts_placeholder": "Type something to read aloud…",
+  "local_ai__tts_language": "Language",
+  "local_ai__tts_voice": "Voice",
+  "local_ai__tts_speed": "Speed",
+  "local_ai__tts_female": "Female {n}",
+  "local_ai__tts_male": "Male {n}",
+  "local_ai__tts_speak": "Read aloud",
+  "local_ai__tts_no_chinese": "{name} can’t read Chinese; Chinese text will come out wrong.",
+  "local_ai__tts_failed": "Couldn’t read the text aloud",
+  "local_ai__tts_download": "Download",
+  "local_ai__output_voices": "{count} voices"
 }

@@ -401,5 +401,18 @@
   "local_ai__asr_failed": "识别失败",
   "local_ai__asr_nothing": "没有识别到语音",
   "local_ai__asr_truncated": "只识别了前 {minutes} 分钟。",
-  "local_ai__output_languages": "{count} 种语言"
+  "local_ai__output_languages": "{count} 种语言",
+  "local_ai__task_tts": "语音合成",
+  "local_ai__tts_text": "文本",
+  "local_ai__tts_placeholder": "输入要朗读的内容…",
+  "local_ai__tts_language": "语言",
+  "local_ai__tts_voice": "音色",
+  "local_ai__tts_speed": "语速",
+  "local_ai__tts_female": "女声 {n}",
+  "local_ai__tts_male": "男声 {n}",
+  "local_ai__tts_speak": "朗读",
+  "local_ai__tts_no_chinese": "{name} 不支持中文，中文会读错。",
+  "local_ai__tts_failed": "朗读失败",
+  "local_ai__tts_download": "下载音频",
+  "local_ai__output_voices": "{count} 种音色"
 }

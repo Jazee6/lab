@@ -33,4 +33,7 @@ ADR-0011 只有一条推理路径（transformers.js）。现在扩展为三条�
   - ppu-paddle-ocr 声明的 peer 依赖是 `onnxruntime-web@^1.23.2`，与 transformers.js 锁定的预发布版不匹配，npm 会报冲突，bun 能装上。
   - ppu-paddle-ocr 引用 `onnxruntime-web` 主入口，transformers.js 引用 `onnxruntime-web/webgpu`。Vite alias 把主入口指向 `/webgpu`，打包后只有一份 ORT，wasm 也只拉一份（已在构建产物里确认）。
   - ppu-paddle-ocr 同时创建检测和识别两个会话，但 WebGPU 后端不允许并发建会话，会退回 CPU。所以 Worker 里把 `InferenceSession.create` 包了一层，让会话按顺序创建。
-- 不在 Hugging Face 官方组织下的模型文件由本站自己托管（`hosted.ts`），这样第三方删除或替换文件都不会影响 Model。构建时从固定的 revision 下载，校验 sha256，哈希不符就让构建失败。每个文件必须小于 Workers 静态资源 25 MiB 的上限，超过的要拆分。PP-OCRv6 small 的三个文件最大 21 MB，不用拆。
+- 不在 onnx-community 下的模型（个人或第三方重新打包的仓库），要防止上游删除或替换文件：
+  - 小于 Workers 静态资源 25 MiB 上限的文件由本站自己托管（`hosted.ts`）。构建时从固定的 revision 下载并校验 sha256，哈希不符就让构建失败。PP-OCRv6 small 的三个文件最大 21 MB，属于这种情况。
+  - 更大的模型（Supertonic 3 约 200 MB，SANA-Sprint 1.5 GB 以上）不拆分进静态资源，否则每次 CI 构建都要下载几百 MB 到几 GB，部署也会变慢。它们仍从 Hugging Face 下载，但用 `revision` 固定到某个提交，文件内容不会被替换；代价是仓库被删时会下载失败。
+  - transformers.js 4.3 列文件时会丢掉 `revision`，所以固定版本的 build 不能用 `ModelRegistry.is_cached`（否则每次检查都会去拉 `main`），Worker 改为直接按固定版本的 URL 查缓存。加载时 transformers.js 仍会对 `main` 发 1 字节的 Range 请求来算下载进度，内容本身来自固定版本。

@@ -22,6 +22,7 @@ import {
   Qwen3_5ForConditionalGeneration,
   RawImage,
   TextStreamer,
+  type TextToAudioPipeline,
 } from '@huggingface/transformers'
 import { InferenceSession } from 'onnxruntime-web/webgpu'
 import type { PaddleOcrService } from 'ppu-paddle-ocr/web'
@@ -29,7 +30,17 @@ import type { PaddleOcrService } from 'ppu-paddle-ocr/web'
 import { joinSpeech } from './audio'
 import { type ChatMessage, fitStart, turnStarts } from './conversation'
 import { fetchFiles, filesCached, removeFiles } from './files'
-import type { AsrModel, Build, ChatModel, FileBuild, HubBuild, Model, OcrModel } from './models'
+import type {
+  AsrModel,
+  Build,
+  ChatModel,
+  Dtype,
+  FileBuild,
+  HubBuild,
+  Model,
+  OcrModel,
+  TtsModel,
+} from './models'
 import type {
   ErrorCode,
   GenerateOptions,
@@ -38,8 +49,10 @@ import type {
   OcrResult,
   Request,
   Response,
+  SpeakResult,
   TranscribeResult,
 } from './protocol'
+import { joinClips } from './speech'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -85,6 +98,13 @@ type Loaded =
   | { kind: 'glm-ocr'; modelId: string; model: PreTrainedModel; processor: Processor }
   | { kind: 'pp-ocr'; modelId: string; service: PaddleOcrService }
   | { kind: 'asr'; modelId: string; pipe: AutomaticSpeechRecognitionPipeline }
+  | {
+      kind: 'tts'
+      modelId: string
+      pipe: TextToAudioPipeline
+      /** Each voice's style embedding, by name. */
+      voices: Map<string, Float32Array>
+    }
 
 /** The one Model on the GPU; loading another unloads it first. */
 let loaded: Loaded | null = null
@@ -196,9 +216,38 @@ async function loadAsr(
   const pipe = await pipeline('automatic-speech-recognition', build.repo, {
     dtype: build.dtype,
     device: 'webgpu',
+    revision: build.revision,
     progress_callback,
   })
   return { kind: 'asr', modelId: model.id, pipe }
+}
+
+/** The build's assets as a FileBuild, so they share the page's own cache. */
+const assetFiles = (build: HubBuild): FileBuild | null =>
+  build.assets ? { files: build.assets, bytes: 0 } : null
+
+async function loadTts(
+  model: TtsModel,
+  build: HubBuild,
+  progress_callback: (info: ProgressInfo) => void,
+): Promise<Loaded> {
+  const assets = assetFiles(build)
+  if (!assets) throw new Error(`${model.name} has no voices`)
+  const [pipe, voices] = await Promise.all([
+    pipeline('text-to-speech', build.repo, {
+      dtype: build.dtype,
+      device: 'webgpu',
+      revision: build.revision,
+      progress_callback,
+    }),
+    fetchFiles(assets, () => undefined),
+  ])
+  return {
+    kind: 'tts',
+    modelId: model.id,
+    pipe,
+    voices: new Map(Object.entries(voices).map(([name, bytes]) => [name, new Float32Array(bytes)])),
+  }
 }
 
 async function load(id: number, model: Model, build: Build): Promise<void> {
@@ -217,7 +266,9 @@ async function load(id: number, model: Model, build: Build): Promise<void> {
   loaded =
     model.task === 'chat'
       ? await loadChat(model, build, progress_callback)
-      : await loadAsr(model, build, progress_callback)
+      : model.task === 'asr'
+        ? await loadAsr(model, build, progress_callback)
+        : await loadTts(model, build, progress_callback)
 }
 
 async function unload() {
@@ -225,7 +276,7 @@ async function unload() {
   loaded = null
   if (!current) return
   if (current.kind === 'pp-ocr') await current.service.destroy()
-  else if (current.kind === 'asr') await current.pipe.dispose()
+  else if (current.kind === 'asr' || current.kind === 'tts') await current.pipe.dispose()
   else await current.model.dispose()
 }
 
@@ -428,34 +479,129 @@ async function transcribe(
   return { text: joinSpeech(parts), ms: performance.now() - started }
 }
 
+/** Denoising steps; Supertonic's own default, where quality levels off. */
+const SPEAK_STEPS = 5
+
+/** Silence between the pieces of a long text, in seconds. */
+const SPEAK_GAP = 0.25
+
+async function speak(
+  id: number,
+  pieces: string[],
+  language: string,
+  voice: string,
+  speed: number,
+): Promise<SpeakResult> {
+  const current = loaded
+  if (current?.kind !== 'tts')
+    throw new WorkerError('failed', 'No speech synthesis Model is loaded')
+  const style = current.voices.get(voice)
+  if (!style) throw new WorkerError('failed', `Unknown voice ${voice}`)
+  stopping.reset()
+  const started = performance.now()
+  const clips: Float32Array[] = []
+  let samplingRate = 44_100
+  for (const piece of pieces) {
+    // Stop takes effect between pieces.
+    if (stopping.interrupted) break
+    const output = await current.pipe(`<${language}>${piece}</${language}>`, {
+      speaker_embeddings: style,
+      num_inference_steps: SPEAK_STEPS,
+      speed,
+    } as Parameters<TextToAudioPipeline['_call']>[1])
+    const result = Array.isArray(output) ? output[0]! : output
+    clips.push(result.audio)
+    samplingRate = result.sampling_rate
+    post({ type: 'progress', id, loaded: clips.length, total: pieces.length })
+  }
+  return {
+    audio: joinClips(clips, samplingRate, SPEAK_GAP),
+    samplingRate,
+    ms: performance.now() - started,
+  }
+}
+
+/** transformers.js's cache, which holds every Hub file by its URL. */
+const HUB_CACHE = 'transformers-cache'
+
+/** The file name suffix transformers.js gives each dtype. */
+const DTYPE_SUFFIX: Record<Dtype, string> = {
+  fp32: '',
+  fp16: '_fp16',
+  q4: '_q4',
+  q4f16: '_q4f16',
+  q2f16: '_q2f16',
+}
+
+/**
+ * Whether a build pinned to a revision is cached. ModelRegistry drops the revision when it lists a
+ * repo's files (transformers.js 4.3), so it would fetch `main` on every check; look the files up by
+ * their pinned URLs instead. Covers builds without external data, which pinned ones are so far.
+ */
+async function pinnedCached(build: HubBuild & { revision: string }): Promise<boolean> {
+  const cache = await caches.open(HUB_CACHE)
+  const base = `https://huggingface.co/${build.repo}/resolve/${build.revision}/`
+  const files = [
+    'config.json',
+    'tokenizer.json',
+    ...Object.entries(build.dtype).map(
+      ([name, dtype]) => `onnx/${name}${DTYPE_SUFFIX[dtype]}.onnx`,
+    ),
+  ]
+  const hits = await Promise.all(files.map((f) => cache.match(base + f)))
+  return hits.every(Boolean)
+}
+
+/** Deletes every cached file of a pinned build's repo, whatever revision it came from. */
+async function removePinned(build: HubBuild): Promise<void> {
+  const cache = await caches.open(HUB_CACHE)
+  const prefix = `https://huggingface.co/${build.repo}/`
+  const keys = await cache.keys()
+  await Promise.all(keys.filter((k) => k.url.startsWith(prefix)).map((k) => cache.delete(k)))
+}
+
+async function isCached(build: Build): Promise<boolean> {
+  if (isFiles(build)) return filesCached(build)
+  const assets = assetFiles(build)
+  const { revision } = build
+  const [model, extra] = await Promise.all([
+    revision
+      ? pinnedCached({ ...build, revision })
+      : ModelRegistry.is_cached(build.repo, { dtype: registryDtype(build), device: 'webgpu' }),
+    assets ? filesCached(assets) : true,
+  ])
+  return model && extra
+}
+
 async function handle(request: Exclude<Request, { type: 'stop' }>): Promise<unknown> {
   switch (request.type) {
     case 'cached':
-      return Promise.all(
-        request.builds.map((b) =>
-          (isFiles(b)
-            ? filesCached(b)
-            : ModelRegistry.is_cached(b.repo, { dtype: registryDtype(b), device: 'webgpu' })
-          ).catch(() => false),
-        ),
-      )
+      return Promise.all(request.builds.map((b) => isCached(b).catch(() => false)))
     case 'load':
       return load(request.id, request.model, request.build)
     case 'recognize':
       return recognize(request.id, request.image, request.mode)
     case 'transcribe':
       return transcribe(request.id, request.pieces, request.language)
+    case 'speak':
+      return speak(request.id, request.pieces, request.language, request.voice, request.speed)
     case 'generate':
       return generate(request.id, request.system, request.messages, request.options)
     case 'remove': {
       const { build } = request
       if (loaded?.modelId === request.modelId) await unload()
-      if (isFiles(build)) await removeFiles(build)
+      if (isFiles(build)) {
+        await removeFiles(build)
+        return undefined
+      }
+      if (build.revision) await removePinned(build)
       else
         await ModelRegistry.clear_cache(build.repo, {
           dtype: registryDtype(build),
           device: 'webgpu',
         })
+      const assets = assetFiles(build)
+      if (assets) await removeFiles(assets)
       return undefined
     }
   }

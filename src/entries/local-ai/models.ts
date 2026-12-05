@@ -10,12 +10,16 @@ export type Family = 'qwen3_5' | 'gemma4' | 'lfm3'
 export type ThinkingStyle = 'think-tag' | 'channel'
 
 /** Weight precisions the catalog uses; `f16` ones need `shader-f16`. */
-export type Dtype = 'fp16' | 'q4' | 'q4f16' | 'q2f16'
+export type Dtype = 'fp32' | 'fp16' | 'q4' | 'q4f16' | 'q2f16'
 
 /** One set of files transformers.js downloads: a Hub repo and the dtype of each ONNX component. */
 export type HubBuild = {
   repo: string
+  /** A commit, for repos outside onnx-community, so their files can't change under us (ADR-0012). */
+  revision?: string
   dtype: Record<string, Dtype>
+  /** Further files the runtime takes besides the repo's model, by name; the page caches them itself. */
+  assets?: Record<string, string>
   /** Total download size, measured from the repo. */
   bytes: number
 }
@@ -61,8 +65,19 @@ export type AsrModel = BaseModel & {
   languages: readonly string[]
 }
 
+export type TtsModel = BaseModel & {
+  task: 'tts'
+  /** Language codes it speaks, in the order the picker lists them. */
+  languages: readonly string[]
+  /** Voice names; each is an asset of its builds. */
+  voices: readonly string[]
+  /** Longest text it reads in one go, by language; longer text is read in pieces. */
+  maxChars: number
+  maxCharsByLanguage: Readonly<Record<string, number>>
+}
+
 /** Every Model belongs to exactly one Task. */
-export type Model = ChatModel | OcrModel | AsrModel
+export type Model = ChatModel | OcrModel | AsrModel | TtsModel
 
 export type ModelOf<T extends Task> = Extract<Model, { task: T }>
 
@@ -170,6 +185,16 @@ const WHISPER_LANGUAGES = [
   'su',
   'yue',
 ] as const
+
+const SUPERTONIC_REPO = 'open-world-group/Supertonic-3-ONNX'
+const SUPERTONIC_REVISION = '0642207fc25f1a390cde0d7a4536de477d372b4a'
+const SUPERTONIC_VOICES = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'] as const
+const SUPERTONIC_ASSETS = Object.fromEntries(
+  SUPERTONIC_VOICES.map((v) => [
+    v,
+    `https://huggingface.co/${SUPERTONIC_REPO}/resolve/${SUPERTONIC_REVISION}/voices/${v}.bin`,
+  ]),
+)
 
 const PP_OCR: FileBuild = {
   files: {
@@ -350,6 +375,68 @@ export const MODELS: readonly Model[] = [
       },
     },
   },
+  {
+    id: 'supertonic-3',
+    name: 'Supertonic 3',
+    task: 'tts',
+    // Chinese isn't among them.
+    languages: [
+      'en',
+      'ja',
+      'ko',
+      'fr',
+      'de',
+      'es',
+      'it',
+      'pt',
+      'nl',
+      'ru',
+      'uk',
+      'pl',
+      'cs',
+      'sk',
+      'sl',
+      'hr',
+      'bg',
+      'ro',
+      'hu',
+      'el',
+      'tr',
+      'ar',
+      'hi',
+      'id',
+      'vi',
+      'sv',
+      'da',
+      'fi',
+      'et',
+      'lv',
+      'lt',
+    ],
+    voices: SUPERTONIC_VOICES,
+    maxChars: 300,
+    maxCharsByLanguage: { ja: 120, ko: 120 },
+    license: {
+      name: 'OpenRAIL-M',
+      url: 'https://huggingface.co/supertone-oss-archive/supertonic-3',
+    },
+    builds: {
+      f16: {
+        repo: SUPERTONIC_REPO,
+        revision: SUPERTONIC_REVISION,
+        dtype: { text_encoder: 'fp16', latent_denoiser: 'fp16', voice_decoder: 'fp16' },
+        assets: SUPERTONIC_ASSETS,
+        bytes: 200_898_377,
+      },
+      f32: {
+        repo: SUPERTONIC_REPO,
+        revision: SUPERTONIC_REVISION,
+        dtype: { text_encoder: 'fp32', latent_denoiser: 'fp32', voice_decoder: 'fp32' },
+        assets: SUPERTONIC_ASSETS,
+        bytes: 398_882_859,
+      },
+    },
+  },
 ]
 
 /** The Model each Task starts with. */
@@ -357,6 +444,7 @@ export const DEFAULT_MODEL_IDS: Record<Task, string> = {
   chat: 'qwen3.5-0.8b',
   ocr: 'pp-ocrv6-small',
   asr: 'cohere-transcribe',
+  tts: 'supertonic-3',
 }
 
 export function modelsFor<T extends Task>(task: T): ModelOf<T>[] {

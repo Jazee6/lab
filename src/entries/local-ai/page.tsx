@@ -14,6 +14,7 @@ import { type Gpu, probeGpu } from './gpu'
 import { Ocr } from './ocr'
 import { TaskPicker } from './task-picker'
 import type { Task } from './tasks'
+import { Tts } from './tts'
 import { useModels } from './use-model'
 
 const subscribeNothing = () => () => {}
@@ -66,6 +67,8 @@ function Workspace({
       return <Ocr models={models} taskPicker={taskPicker} onSendToChat={sendToChat} />
     case 'asr':
       return <Asr models={models} taskPicker={taskPicker} onSendToChat={sendToChat} />
+    case 'tts':
+      return <Tts models={models} taskPicker={taskPicker} />
   }
 }
 

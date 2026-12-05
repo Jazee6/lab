@@ -45,6 +45,11 @@ function describe(model: Model): string {
       return model.runtime === 'pp-ocr' ? m.local_ai__output_boxes() : m.local_ai__output_document()
     case 'asr':
       return m.local_ai__output_languages({ count: model.languages.length })
+    case 'tts':
+      return [
+        m.local_ai__output_languages({ count: model.languages.length }),
+        m.local_ai__output_voices({ count: model.voices.length }),
+      ].join(' · ')
   }
 }
 
