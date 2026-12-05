@@ -37,11 +37,15 @@ export type OcrResult = {
   ms: number
 }
 
+export type TranscribeResult = { text: string; ms: number }
+
 /** Messages from the page to the inference worker. Each that expects an answer has an id. */
 export type Request =
   | { type: 'cached'; id: number; builds: Build[] }
   | { type: 'load'; id: number; model: Model; build: Build }
   | { type: 'recognize'; id: number; image: Blob; mode: OcrMode }
+  /** Pieces of one recording, read in order. */
+  | { type: 'transcribe'; id: number; pieces: Float32Array[]; language: string }
   | {
       type: 'generate'
       id: number

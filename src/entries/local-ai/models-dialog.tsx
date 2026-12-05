@@ -43,6 +43,8 @@ function describe(model: Model): string {
       return [m.local_ai__input_text(), ...model.inputs.map((k) => INPUT_LABEL[k]())].join(' · ')
     case 'ocr':
       return model.runtime === 'pp-ocr' ? m.local_ai__output_boxes() : m.local_ai__output_document()
+    case 'asr':
+      return m.local_ai__output_languages({ count: model.languages.length })
   }
 }
 

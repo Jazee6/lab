@@ -13,6 +13,7 @@ import { type Task, TASKS } from './tasks'
 export const TASK_NAME: Record<Task, () => string> = {
   chat: m.local_ai__task_chat,
   ocr: m.local_ai__task_ocr,
+  asr: m.local_ai__task_asr,
 }
 
 /** Switches between the Tasks' views. */

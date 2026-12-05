@@ -1,5 +1,5 @@
 /** The Tasks of Local AI, in the order the page shows them. */
-export const TASKS = ['chat', 'ocr'] as const
+export const TASKS = ['chat', 'ocr', 'asr'] as const
 
 export type Task = (typeof TASKS)[number]
 

@@ -26,6 +26,8 @@ ADR-0011 只有一条推理路径（transformers.js）。现在扩展为三条�
 - 接入前已在 Apple M 系列芯片的 Chrome 上实测过（打包用的是 bun，不是应用里的 Vite），下面这些坑实现时要绕开：
   - GLM-OCR 的仓库配置没有声明外部数据文件，加载时要传 `use_external_data_format: true`。
   - Cohere Transcribe 要显式设置 `max_new_tokens`，否则输出会被截断。
+  - 语音识别 Model 一次最多听约 30 秒。Entry 先在页面上把长录音在静音处切成小于 28 秒的片段，逐段识别后再拼接。transformers.js 4.3 还没实现 Whisper 的语言检测（源码里是 TODO，不传语言就按英语处理），所以两个 Model 都要求用户选择语言。
+  - `ModelRegistry` 查编码器的 dtype 用的是 session 名 `model`，加载时用的却是文件名 `encoder_model`。不处理的话，Cohere、Whisper 这类编码器-解码器模型下载后仍显示未下载，删除时也会删错文件。Worker 查缓存和删缓存时会把 dtype 补一个 `model` 别名。
   - SANA-Sprint 的文本编码器没有 attention mask，只传真实 token，再按 diffusers 的 `select_index` 取第 0 个 token 加上最后 299 个位置；token embedding 由 Entry 自己从 4-bit 表里反量化。
   - PP-OCRv6 要用可移植的 `.onnx` 文件，不能用 ppu-paddle-ocr 预设的 `.ort` 文件。`.ort` 里有只在 CPU 上实现的内部算子，在 WebGPU 上建不了会话，ppu-paddle-ocr 会悄悄退回 CPU。
   - ppu-paddle-ocr 声明的 peer 依赖是 `onnxruntime-web@^1.23.2`，与 transformers.js 锁定的预发布版不匹配，npm 会报冲突，bun 能装上。

@@ -7,7 +7,7 @@ import {
   SquareIcon,
   XIcon,
 } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
 import { BlobImage } from '@/shared/ai/blob-media'
@@ -35,50 +35,11 @@ import { Toggle } from '@/shared/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { AUDIO_MAX_SECONDS, audioDuration } from './audio'
+import { useRecorder } from './recorder'
 
 const ACCEPT: Record<AttachmentKind, string> = { image: 'image/*', audio: 'audio/*' }
 
 /** Records from the microphone, stopping on its own at AUDIO_MAX_SECONDS. */
-function useRecorder(onClip: (blob: Blob) => void) {
-  const [recording, setRecording] = useState(false)
-  const recorder = useRef<MediaRecorder | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current)
-      recorder.current?.stop()
-    },
-    [],
-  )
-
-  async function start() {
-    let stream: MediaStream
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch {
-      toast.add({ title: m.local_ai__mic_denied(), type: 'error' })
-      return
-    }
-    const chunks: Blob[] = []
-    const media = new MediaRecorder(stream)
-    media.addEventListener('dataavailable', (e) => chunks.push(e.data))
-    media.addEventListener('stop', () => {
-      clearTimeout(timer.current)
-      for (const track of stream.getTracks()) track.stop()
-      recorder.current = null
-      setRecording(false)
-      if (chunks.length) onClip(new Blob(chunks, { type: media.mimeType }))
-    })
-    media.start()
-    recorder.current = media
-    setRecording(true)
-    timer.current = setTimeout(() => media.stop(), AUDIO_MAX_SECONDS * 1000)
-  }
-
-  return { recording, start, stop: () => recorder.current?.stop() }
-}
-
 /** The message field: text, the attachments the Model takes, a recorder, thinking, and Send or Stop. */
 export function Composer({
   kinds,
@@ -113,7 +74,7 @@ export function Composer({
   const fileRef = useRef<HTMLInputElement>(null)
   // Attachments the newly picked Model can't take stay out of the draft.
   const usable = attachments.filter((a) => kinds.includes(a.kind))
-  const recorder = useRecorder((blob) =>
+  const recorder = useRecorder(AUDIO_MAX_SECONDS, (blob) =>
     setAttachments((current) => [
       ...current,
       { id: crypto.randomUUID(), kind: 'audio', name: m.local_ai__recording(), blob },

@@ -8,6 +8,7 @@ import type {
   OcrResult,
   Request,
   Response,
+  TranscribeResult,
 } from './protocol'
 
 export class EngineError extends Error {
@@ -104,6 +105,18 @@ class Engine {
   /** Reads the text in an image with the loaded OCR Model; GLM-OCR streams what it writes. */
   async recognize(image: Blob, mode: OcrMode, onDelta: (raw: string) => void): Promise<OcrResult> {
     return (await this.call({ type: 'recognize', image, mode }, { onDelta })) as OcrResult
+  }
+
+  /** Transcribes a recording piece by piece; `onDelta` gets the text so far after each. */
+  async transcribe(
+    pieces: Float32Array[],
+    language: string,
+    onDelta: (text: string) => void,
+  ): Promise<TranscribeResult> {
+    return (await this.call(
+      { type: 'transcribe', pieces, language },
+      { onDelta },
+    )) as TranscribeResult
   }
 
   async remove(model: Model, build: Build) {

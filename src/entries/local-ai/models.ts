@@ -55,12 +55,121 @@ export type OcrModel = BaseModel & {
   runtime: OcrRuntime
 }
 
+export type AsrModel = BaseModel & {
+  task: 'asr'
+  /** Language codes it transcribes, in the order the picker lists them. */
+  languages: readonly string[]
+}
+
 /** Every Model belongs to exactly one Task. */
-export type Model = ChatModel | OcrModel
+export type Model = ChatModel | OcrModel | AsrModel
 
 export type ModelOf<T extends Task> = Extract<Model, { task: T }>
 
 const APACHE = { name: 'Apache-2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' }
+
+const WHISPER_LANGUAGES = [
+  'en',
+  'zh',
+  'de',
+  'es',
+  'ru',
+  'ko',
+  'fr',
+  'ja',
+  'pt',
+  'tr',
+  'pl',
+  'ca',
+  'nl',
+  'ar',
+  'sv',
+  'it',
+  'id',
+  'hi',
+  'fi',
+  'vi',
+  'he',
+  'uk',
+  'el',
+  'ms',
+  'cs',
+  'ro',
+  'da',
+  'hu',
+  'ta',
+  'no',
+  'th',
+  'ur',
+  'hr',
+  'bg',
+  'lt',
+  'la',
+  'mi',
+  'ml',
+  'cy',
+  'sk',
+  'te',
+  'fa',
+  'lv',
+  'bn',
+  'sr',
+  'az',
+  'sl',
+  'kn',
+  'et',
+  'mk',
+  'br',
+  'eu',
+  'is',
+  'hy',
+  'ne',
+  'mn',
+  'bs',
+  'kk',
+  'sq',
+  'sw',
+  'gl',
+  'mr',
+  'pa',
+  'si',
+  'km',
+  'sn',
+  'yo',
+  'so',
+  'af',
+  'oc',
+  'ka',
+  'be',
+  'tg',
+  'sd',
+  'gu',
+  'am',
+  'yi',
+  'lo',
+  'uz',
+  'fo',
+  'ht',
+  'ps',
+  'tk',
+  'nn',
+  'mt',
+  'sa',
+  'lb',
+  'my',
+  'bo',
+  'tl',
+  'mg',
+  'as',
+  'tt',
+  'haw',
+  'ln',
+  'ha',
+  'ba',
+  'jw',
+  'su',
+  'yue',
+] as const
 
 const PP_OCR: FileBuild = {
   files: {
@@ -201,12 +310,53 @@ export const MODELS: readonly Model[] = [
       },
     },
   },
+  {
+    id: 'cohere-transcribe',
+    name: 'Cohere Transcribe',
+    task: 'asr',
+    languages: ['en', 'zh', 'ja', 'ko', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'el', 'ar', 'vi'],
+    license: APACHE,
+    builds: {
+      f16: {
+        repo: 'onnx-community/cohere-transcribe-03-2026-ONNX',
+        dtype: { encoder_model: 'q4f16', decoder_model_merged: 'q4f16' },
+        bytes: 1_536_222_202,
+      },
+      f32: {
+        repo: 'onnx-community/cohere-transcribe-03-2026-ONNX',
+        dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' },
+        bytes: 2_127_679_737,
+      },
+    },
+  },
+  {
+    id: 'whisper-large-v3-turbo',
+    name: 'Whisper large-v3 turbo',
+    task: 'asr',
+    // Whisper's languages, roughly by how much of its training data each had.
+    languages: WHISPER_LANGUAGES,
+    license: { name: 'MIT', url: 'https://huggingface.co/openai/whisper-large-v3-turbo' },
+    builds: {
+      // A quantized encoder costs Whisper accuracy; it stays fp16 where the GPU allows.
+      f16: {
+        repo: 'onnx-community/whisper-large-v3-turbo',
+        dtype: { encoder_model: 'fp16', decoder_model_merged: 'q4f16' },
+        bytes: 1_472_236_576,
+      },
+      f32: {
+        repo: 'onnx-community/whisper-large-v3-turbo',
+        dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' },
+        bytes: 763_478_953,
+      },
+    },
+  },
 ]
 
 /** The Model each Task starts with. */
 export const DEFAULT_MODEL_IDS: Record<Task, string> = {
   chat: 'qwen3.5-0.8b',
   ocr: 'pp-ocrv6-small',
+  asr: 'cohere-transcribe',
 }
 
 export function modelsFor<T extends Task>(task: T): ModelOf<T>[] {

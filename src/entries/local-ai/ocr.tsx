@@ -1,11 +1,4 @@
-import {
-  CopyIcon,
-  ImageIcon,
-  ImageUpIcon,
-  MessageSquareIcon,
-  ScanTextIcon,
-  SquareIcon,
-} from 'lucide-react'
+import { ImageIcon, ImageUpIcon, ScanTextIcon } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
@@ -17,7 +10,6 @@ import { Button } from '@/shared/ui/button'
 import { ButtonGroup } from '@/shared/ui/button-group'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/empty'
 import { Spinner } from '@/shared/ui/spinner'
-import { toast } from '@/shared/ui/toast'
 import { Toggle } from '@/shared/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
@@ -29,6 +21,7 @@ import { modelsFor } from './models'
 import { ModelsDialog } from './models-dialog'
 import { tablesToMarkdown } from './ocr-text'
 import type { OcrMode, OcrResult } from './protocol'
+import { ResultPanel } from './result-panel'
 import { useTaskModel } from './task-models'
 import { type Models, useModel } from './use-model'
 
@@ -125,15 +118,6 @@ export function Ocr({
   const text = run?.status === 'done' ? run.result.text : run?.status === 'running' ? run.text : ''
   const plain = glm ? tablesToMarkdown(text) : text
   const lines = run?.status === 'done' ? run.result.lines : null
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(plain)
-      toast.add({ title: m.local_ai__ocr_copied(), type: 'success' })
-    } catch {
-      toast.add({ title: m.local_ai__ocr_copy_failed(), type: 'error' })
-    }
-  }
 
   const input = (
     <input
@@ -302,47 +286,15 @@ export function Ocr({
                 </svg>
               )}
             </div>
-            <div
-              className="flex min-h-40 flex-col gap-3 rounded-3xl border p-4"
-              aria-live="polite"
-              aria-busy={busy}
+            <ResultPanel
+              text={plain}
+              busy={busy}
+              ms={run?.status === 'done' ? run.result.ms : null}
+              onStop={glm ? () => engine.stop() : undefined}
+              onSendToChat={onSendToChat}
             >
-              <div className="min-h-12 flex-1">{output}</div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {run?.status === 'done' && (
-                  <span className="text-muted-foreground me-auto text-xs tabular-nums">
-                    {m.local_ai__ocr_seconds({ seconds: (run.result.ms / 1000).toFixed(1) })}
-                  </span>
-                )}
-                {busy && glm ? (
-                  <Button variant="outline" size="sm" onClick={() => engine.stop()}>
-                    <SquareIcon data-icon="inline-start" />
-                    {m.local_ai__ocr_stop()}
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!plain || busy}
-                      onClick={() => void copy()}
-                    >
-                      <CopyIcon data-icon="inline-start" />
-                      {m.local_ai__ocr_copy()}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={!plain || busy}
-                      onClick={() => onSendToChat(plain)}
-                    >
-                      <MessageSquareIcon data-icon="inline-start" />
-                      {m.local_ai__ocr_to_chat()}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
+              {output}
+            </ResultPanel>
           </div>
         </div>
       )}

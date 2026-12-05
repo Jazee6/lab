@@ -7,6 +7,7 @@ import { entryIcons } from '@/shared/registry/icons'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/shared/ui/empty'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import { Asr } from './asr'
 import { Chat } from './chat'
 import entry from './entry'
 import { type Gpu, probeGpu } from './gpu'
@@ -63,6 +64,8 @@ function Workspace({
       return <Chat models={models} taskPicker={taskPicker} initialText={handoff} />
     case 'ocr':
       return <Ocr models={models} taskPicker={taskPicker} onSendToChat={sendToChat} />
+    case 'asr':
+      return <Asr models={models} taskPicker={taskPicker} onSendToChat={sendToChat} />
   }
 }
 

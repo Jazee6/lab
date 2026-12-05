@@ -4,6 +4,7 @@
  * through `engine.ts`; nothing else imports transformers.js, so it never reaches the server bundle.
  */
 import {
+  type AutomaticSpeechRecognitionPipeline,
   AutoModelForCausalLM,
   AutoModelForImageTextToText,
   AutoProcessor,
@@ -13,6 +14,7 @@ import {
   InterruptableStoppingCriteria,
   type Message,
   ModelRegistry,
+  pipeline,
   type PreTrainedModel,
   type PreTrainedTokenizer,
   type Processor,
@@ -24,9 +26,10 @@ import {
 import { InferenceSession } from 'onnxruntime-web/webgpu'
 import type { PaddleOcrService } from 'ppu-paddle-ocr/web'
 
+import { joinSpeech } from './audio'
 import { type ChatMessage, fitStart, turnStarts } from './conversation'
 import { fetchFiles, filesCached, removeFiles } from './files'
-import type { Build, ChatModel, FileBuild, HubBuild, Model, OcrModel } from './models'
+import type { AsrModel, Build, ChatModel, FileBuild, HubBuild, Model, OcrModel } from './models'
 import type {
   ErrorCode,
   GenerateOptions,
@@ -35,6 +38,7 @@ import type {
   OcrResult,
   Request,
   Response,
+  TranscribeResult,
 } from './protocol'
 
 declare const self: DedicatedWorkerGlobalScope
@@ -80,6 +84,7 @@ type Loaded =
   | LoadedChat
   | { kind: 'glm-ocr'; modelId: string; model: PreTrainedModel; processor: Processor }
   | { kind: 'pp-ocr'; modelId: string; service: PaddleOcrService }
+  | { kind: 'asr'; modelId: string; pipe: AutomaticSpeechRecognitionPipeline }
 
 /** The one Model on the GPU; loading another unloads it first. */
 let loaded: Loaded | null = null
@@ -107,6 +112,16 @@ const modelClass = {
 >
 
 const isFiles = (build: Build): build is FileBuild => 'files' in build
+
+/**
+ * The dtypes as ModelRegistry needs them. Loading looks up an encoder-decoder's encoder by its file
+ * name (`encoder_model`), but ModelRegistry by its session name (`model`); without the alias it
+ * checks and deletes the fp32 files instead (transformers.js 4.3).
+ */
+function registryDtype(build: HubBuild): HubBuild['dtype'] {
+  const { dtype } = build
+  return dtype.encoder_model && !dtype.model ? { ...dtype, model: dtype.encoder_model } : dtype
+}
 
 async function loadChat(
   model: ChatModel,
@@ -173,6 +188,19 @@ async function loadOcr(
   return { kind: 'pp-ocr', modelId: model.id, service }
 }
 
+async function loadAsr(
+  model: AsrModel,
+  build: HubBuild,
+  progress_callback: (info: ProgressInfo) => void,
+): Promise<Loaded> {
+  const pipe = await pipeline('automatic-speech-recognition', build.repo, {
+    dtype: build.dtype,
+    device: 'webgpu',
+    progress_callback,
+  })
+  return { kind: 'asr', modelId: model.id, pipe }
+}
+
 async function load(id: number, model: Model, build: Build): Promise<void> {
   if (loaded?.modelId === model.id) return
   await unload()
@@ -181,12 +209,15 @@ async function load(id: number, model: Model, build: Build): Promise<void> {
   const progress_callback = (info: ProgressInfo) => {
     if (info.status === 'progress_total') onProgress(info.loaded, info.total)
   }
-  if (model.task === 'chat') {
-    if (isFiles(build)) throw new Error('Chat Models load from the Hub')
-    loaded = await loadChat(model, build, progress_callback)
-  } else {
+  if (model.task === 'ocr') {
     loaded = await loadOcr(model, build, progress_callback, onProgress)
+    return
   }
+  if (isFiles(build)) throw new Error(`${model.name} loads from the Hub`)
+  loaded =
+    model.task === 'chat'
+      ? await loadChat(model, build, progress_callback)
+      : await loadAsr(model, build, progress_callback)
 }
 
 async function unload() {
@@ -194,6 +225,7 @@ async function unload() {
   loaded = null
   if (!current) return
   if (current.kind === 'pp-ocr') await current.service.destroy()
+  else if (current.kind === 'asr') await current.pipe.dispose()
   else await current.model.dispose()
 }
 
@@ -369,6 +401,33 @@ async function recognize(id: number, image: Blob, mode: OcrMode): Promise<OcrRes
   return { text: raw.trim(), lines: null, ms: performance.now() - started }
 }
 
+/** Longest text for one piece; about 30 seconds of fast speech stays well under it. */
+const PIECE_MAX_TOKENS = 400
+
+async function transcribe(
+  id: number,
+  pieces: Float32Array[],
+  language: string,
+): Promise<TranscribeResult> {
+  const current = loaded
+  if (current?.kind !== 'asr')
+    throw new WorkerError('failed', 'No speech recognition Model is loaded')
+  stopping.reset()
+  const started = performance.now()
+  const parts: string[] = []
+  for (const piece of pieces) {
+    // Stop takes effect between pieces.
+    if (stopping.interrupted) break
+    const output = await current.pipe(piece, {
+      max_new_tokens: PIECE_MAX_TOKENS,
+      language,
+    })
+    parts.push((Array.isArray(output) ? output[0]! : output).text)
+    post({ type: 'delta', id, raw: joinSpeech(parts) })
+  }
+  return { text: joinSpeech(parts), ms: performance.now() - started }
+}
+
 async function handle(request: Exclude<Request, { type: 'stop' }>): Promise<unknown> {
   switch (request.type) {
     case 'cached':
@@ -376,7 +435,7 @@ async function handle(request: Exclude<Request, { type: 'stop' }>): Promise<unkn
         request.builds.map((b) =>
           (isFiles(b)
             ? filesCached(b)
-            : ModelRegistry.is_cached(b.repo, { dtype: b.dtype, device: 'webgpu' })
+            : ModelRegistry.is_cached(b.repo, { dtype: registryDtype(b), device: 'webgpu' })
           ).catch(() => false),
         ),
       )
@@ -384,13 +443,19 @@ async function handle(request: Exclude<Request, { type: 'stop' }>): Promise<unkn
       return load(request.id, request.model, request.build)
     case 'recognize':
       return recognize(request.id, request.image, request.mode)
+    case 'transcribe':
+      return transcribe(request.id, request.pieces, request.language)
     case 'generate':
       return generate(request.id, request.system, request.messages, request.options)
     case 'remove': {
       const { build } = request
       if (loaded?.modelId === request.modelId) await unload()
       if (isFiles(build)) await removeFiles(build)
-      else await ModelRegistry.clear_cache(build.repo, { dtype: build.dtype, device: 'webgpu' })
+      else
+        await ModelRegistry.clear_cache(build.repo, {
+          dtype: registryDtype(build),
+          device: 'webgpu',
+        })
       return undefined
     }
   }
