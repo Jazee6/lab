@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { GripVerticalIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -6,7 +7,6 @@ import { useMediaQuery } from '@/shared/hooks/use-media-query'
 import { Badge } from '@/shared/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/shared/ui/drawer'
-import { Slider } from '@/shared/ui/slider'
 import { Spinner } from '@/shared/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
@@ -81,74 +81,122 @@ export function CompareDialog({
   const [split, setSplit] = useState(50)
   const [zoom, setZoom] = useState<'fit' | 'actual'>('fit')
   const sources = useSources(item, preview)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+
+  const moveTo = (clientX: number) => {
+    const rect = stageRef.current?.getBoundingClientRect()
+    if (!rect || rect.width === 0) return
+    setSplit(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100)))
+  }
   const locale = getLocale()
   const open = item !== null && item.result !== undefined
   const title = item?.file.name ?? ''
 
-  const body =
-    sources === 'failed' ? (
-      <p className="text-muted-foreground py-12 text-center text-sm">
-        {m.image_compressor__preview_failed()}
-      </p>
-    ) : !sources || !item?.result ? (
-      <div className="flex justify-center py-12">
-        <Spinner />
-      </div>
-    ) : (
-      <div className="flex min-h-0 flex-col gap-4">
-        <div className="bg-muted max-h-[65vh] overflow-auto rounded-xl">
+  const result = item?.result
+  const ratio = result ? result.width / result.height : 1
+  const stage = result && (
+    <div
+      ref={stageRef}
+      className="bg-muted relative mx-auto overflow-hidden rounded-xl"
+      style={
+        zoom === 'actual'
+          ? { width: result.width, aspectRatio: ratio }
+          : // Sized from the known dimensions, so nothing moves when the images arrive.
+            { width: `min(100%, calc(65vh * ${ratio}))`, aspectRatio: ratio }
+      }
+    >
+      {sources === 'failed' ? (
+        <p className="text-muted-foreground absolute inset-0 flex items-center justify-center p-6 text-center text-sm">
+          {m.image_compressor__preview_failed()}
+        </p>
+      ) : !sources ? (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Spinner />
+        </div>
+      ) : (
+        <>
+          <img
+            src={sources.original}
+            alt={m.image_compressor__original()}
+            draggable={false}
+            className="absolute inset-0 block size-full"
+          />
+          <img
+            src={sources.result}
+            alt={m.image_compressor__result()}
+            draggable={false}
+            className="absolute inset-0 block size-full"
+            style={{ clipPath: `inset(0 0 0 ${split}%)` }}
+          />
           <div
-            className="relative"
-            style={zoom === 'actual' ? { width: item.result.width } : undefined}
+            role="slider"
+            tabIndex={0}
+            aria-label={m.image_compressor__divider()}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(split)}
+            className="group/divider absolute inset-y-0 flex w-8 -translate-x-1/2 cursor-ew-resize touch-none justify-center focus-visible:outline-none"
+            style={{ left: `${split}%` }}
+            onPointerDown={(e) => {
+              dragging.current = true
+              moveTo(e.clientX)
+              // Keeps the drag going when the pointer leaves the line.
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId)
+              } catch {
+                // An inactive pointer can't be captured; dragging still works over the line.
+              }
+            }}
+            onPointerMove={(e) => {
+              if (dragging.current) moveTo(e.clientX)
+            }}
+            onPointerUp={() => {
+              dragging.current = false
+            }}
+            onPointerCancel={() => {
+              dragging.current = false
+            }}
+            onKeyDown={(e) => {
+              const step = e.shiftKey ? 10 : 2
+              if (e.key === 'ArrowLeft') setSplit((s) => Math.max(0, s - step))
+              else if (e.key === 'ArrowRight') setSplit((s) => Math.min(100, s + step))
+              else return
+              e.preventDefault()
+            }}
           >
-            <img
-              src={sources.original}
-              alt={m.image_compressor__original()}
-              className="block w-full"
-            />
-            <img
-              src={sources.result}
-              alt={m.image_compressor__result()}
-              className="absolute inset-0 block size-full"
-              style={{ clipPath: `inset(0 0 0 ${split}%)` }}
-            />
-            <div
-              aria-hidden
-              className="bg-background absolute inset-y-0 w-0.5 -translate-x-1/2"
-              style={{ left: `${split}%` }}
-            />
+            <div className="bg-background h-full w-0.5 shadow" />
+            <div className="bg-background text-foreground group-focus-visible/divider:ring-ring/50 absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full shadow-md group-focus-visible/divider:ring-3">
+              <GripVerticalIcon aria-hidden className="size-4" />
+            </div>
           </div>
-        </div>
-        <Slider
-          aria-label={m.image_compressor__divider()}
-          min={0}
-          max={100}
-          step={1}
-          value={[split]}
-          onValueChange={(value) => {
-            const next = Array.isArray(value) ? value[0] : value
-            if (typeof next === 'number') setSplit(next)
-          }}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <Badge variant="outline" className="tabular-nums">
-            {m.image_compressor__original()} · {formatBytes(item.file.size, locale)}
-          </Badge>
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            value={[zoom]}
-            onValueChange={(v) => v[0] && setZoom(v[0] as 'fit' | 'actual')}
-          >
-            <ToggleGroupItem value="fit">{m.image_compressor__zoom_fit()}</ToggleGroupItem>
-            <ToggleGroupItem value="actual">100%</ToggleGroupItem>
-          </ToggleGroup>
-          <Badge variant="outline" className="tabular-nums">
-            {m.image_compressor__result()} · {formatBytes(item.result.blob.size, locale)}
-          </Badge>
-        </div>
+        </>
+      )}
+    </div>
+  )
+
+  const body = result && (
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="max-h-[65vh] w-full overflow-auto rounded-xl">{stage}</div>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <Badge variant="outline" className="tabular-nums">
+          {m.image_compressor__original()} · {formatBytes(item.file.size, locale)}
+        </Badge>
+        <ToggleGroup
+          variant="outline"
+          size="sm"
+          value={[zoom]}
+          onValueChange={(v) => v[0] && setZoom(v[0] as 'fit' | 'actual')}
+        >
+          <ToggleGroupItem value="fit">{m.image_compressor__zoom_fit()}</ToggleGroupItem>
+          <ToggleGroupItem value="actual">100%</ToggleGroupItem>
+        </ToggleGroup>
+        <Badge variant="outline" className="tabular-nums">
+          {m.image_compressor__result()} · {formatBytes(result.blob.size, locale)}
+        </Badge>
       </div>
-    )
+    </div>
+  )
 
   const onOpenChange = (next: boolean) => {
     if (!next) onClose()
@@ -157,7 +205,7 @@ export function CompareDialog({
   if (desktop) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-4xl">
+        <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="truncate">{title}</DialogTitle>
           </DialogHeader>
