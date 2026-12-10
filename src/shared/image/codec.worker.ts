@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { exifOrientation, uprightExif } from './exif'
+import { exifOrientation, uprightExif, withoutPreviews } from './exif'
 /**
  * Decodes, resizes and encodes images off the main thread (ADR-0013). Every codec is a dynamic
  * import, so a worker only fetches the wasm of the formats it actually meets. Named codec.worker.ts
@@ -74,7 +74,9 @@ async function processImage(
   const image = resized ? await resize(decoded, size) : decoded
 
   let output = await encode(image, target, settings)
-  const exif = settings.keepMetadata && meta.exif ? uprightExif(meta.exif) : undefined
+  // Embedded previews show the image before resizing; they're dropped with the rest of the noise.
+  const exif =
+    settings.keepMetadata && meta.exif ? withoutPreviews(uprightExif(meta.exif)) : undefined
   if (settings.keepMetadata && meta.exif && (target === 'avif' || target === 'jxl')) {
     notes.push('metadata-dropped')
   }
