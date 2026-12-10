@@ -103,11 +103,18 @@ function wipe(tiff: Uint8Array, offset: number, length: number): void {
 }
 
 /**
- * A copy of the EXIF with every embedded preview overwritten: the IFD1 thumbnail (JPEG or strips)
- * and the MakerNote, where many cameras keep a larger one. Unlinking them is not enough, since the
+ * A copy of the EXIF with its embedded previews overwritten: the IFD1 thumbnail (JPEG or strips)
+ * and, when asked, the MakerNote, where many cameras keep a larger one. Unlinking them is not enough, since the
  * picture would still sit in the bytes; they show the image as it was before cropping or Redaction.
  */
-export function withoutPreviews(exif: Uint8Array): Uint8Array {
+export function withoutPreviews(
+  exif: Uint8Array,
+  {
+    makerNote,
+  }: {
+    /** Also wipe the MakerNote, losing the camera's own shooting details. */ makerNote: boolean
+  },
+): Uint8Array {
   const tiff = toTiff(exif).slice()
   const r = reader(tiff)
   if (!r || tiff.length < 8) return tiff
@@ -116,7 +123,7 @@ export function withoutPreviews(exif: Uint8Array): Uint8Array {
 
   const exifIfd = ifd0.fields.find((f) => f.tag === EXIF_IFD)
   const sub = exifIfd ? readIfd(tiff, values(tiff, exifIfd)[0] ?? 0) : null
-  const note = sub?.fields.find((f) => f.tag === MAKER_NOTE)
+  const note = makerNote ? sub?.fields.find((f) => f.tag === MAKER_NOTE) : undefined
   if (note) {
     const length = note.count * (TYPE_SIZE[note.type] ?? 1)
     if (length > 4) wipe(tiff, r.u32(note.at), length)

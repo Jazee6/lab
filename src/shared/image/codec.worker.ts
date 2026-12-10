@@ -76,7 +76,9 @@ async function processImage(
   let output = await encode(image, target, settings)
   // Embedded previews show the image before resizing; they're dropped with the rest of the noise.
   const exif =
-    settings.keepMetadata && meta.exif ? withoutPreviews(uprightExif(meta.exif)) : undefined
+    settings.keepMetadata && meta.exif
+      ? withoutPreviews(uprightExif(meta.exif), { makerNote: false })
+      : undefined
   if (settings.keepMetadata && meta.exif && (target === 'avif' || target === 'jxl')) {
     notes.push('metadata-dropped')
   }

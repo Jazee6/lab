@@ -72,19 +72,22 @@ const contains = (haystack: Uint8Array, needle: Uint8Array) =>
   haystack.some((_, i) => needle.every((x, j) => haystack[i + j] === x))
 
 describe('withoutPreviews', () => {
-  test('overwrites the IFD1 thumbnail and the MakerNote, keeping the rest', () => {
+  test('overwrites the IFD1 thumbnail, and the MakerNote when asked, keeping the rest', () => {
     const { tiff: original, thumbnail, note } = tiffWithPreviews()
     expect(contains(original, thumbnail)).toBe(true)
-    const stripped = withoutPreviews(concat([ascii('Exif\0\0'), original]))
+    const stripped = withoutPreviews(concat([ascii('Exif\0\0'), original]), { makerNote: true })
     expect(contains(stripped, thumbnail)).toBe(false)
     expect(contains(stripped, note)).toBe(false)
     expect(new DataView(stripped.buffer).getUint32(34, true)).toBe(0)
     expect(exifOrientation(stripped)).toBe(6)
     expect(contains(original, thumbnail)).toBe(true)
+    const kept = withoutPreviews(original, { makerNote: false })
+    expect(contains(kept, thumbnail)).toBe(false)
+    expect(contains(kept, note)).toBe(true)
   })
 
   test('leaves EXIF without previews and broken data alone', () => {
-    expect(withoutPreviews(tiff(3))).toEqual(tiff(3))
-    expect(withoutPreviews(new Uint8Array(4))).toEqual(new Uint8Array(4))
+    expect(withoutPreviews(tiff(3), { makerNote: true })).toEqual(tiff(3))
+    expect(withoutPreviews(new Uint8Array(4), { makerNote: true })).toEqual(new Uint8Array(4))
   })
 })
