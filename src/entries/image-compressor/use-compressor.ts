@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { SourceFormat } from '@/shared/image/formats'
+import { isImageFile, type SourceFormat } from '@/shared/image/formats'
 import { CodecPool, poolSize } from '@/shared/image/pool'
 import type { CodecError, ProcessResult } from '@/shared/image/protocol'
 import { loadSettings, saveSettings, type Settings } from '@/shared/image/settings'
@@ -16,17 +16,12 @@ export type ImageItem = {
   thumbnail?: string
 }
 
-/** Extensions we accept even when the browser reports no MIME type (HEIC on Windows, JXL…). */
-const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|avif|heic|heif|jxl|gif)$/i
-
-export function isImageFile(file: File): boolean {
-  return file.type.startsWith('image/') || IMAGE_EXTENSIONS.test(file.name)
-}
-
 const REPROCESS_DELAY = 400
 const SETTINGS_KEY = 'image-compressor:settings'
 
 /** The list of images, the settings they share, and the codec pool that processes them. */
+export { isImageFile }
+
 export function useCompressor() {
   // Read on first render: the panel that shows settings only appears once images are added, after hydration.
   const [settings, setSettings] = useState<Settings>(() => loadSettings(SETTINGS_KEY))

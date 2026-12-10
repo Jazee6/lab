@@ -1,5 +1,5 @@
 import { CARRIES_METADATA, type OutputFormat, type SourceFormat } from './formats'
-import type { ColourKind } from './icc'
+import { type ColourKind, isP3Profile } from './icc'
 
 /**
  * How to decode for a target format, and which profile to write afterwards:
@@ -32,4 +32,28 @@ export function canKeepOriginal(input: {
   if (input.source !== input.target || input.resized) return false
   if (!CARRIES_METADATA[input.target]) return false
   return input.keepMetadata || input.orientation === 1
+}
+
+/**
+ * The colour space an edited image is worked on, shown and tagged in: sRGB, or Display P3 for
+ * P3-tagged sources (an ICC profile with P3 primaries, or nclx). Pixels in any other space are
+ * converted to sRGB when the image is opened, since a canvas can't show them as they are.
+ */
+export type WorkingSpace = 'srgb' | 'p3'
+
+export type WorkingPlan = {
+  decode: 'raw' | 'srgb'
+  space: WorkingSpace
+  /** The source's own P3 profile, written back on export; absent means our own one. */
+  icc?: Uint8Array
+  /** A wider gamut was lost on the way to sRGB. */
+  converted: boolean
+}
+
+export function workingPlan(kind: ColourKind, icc: Uint8Array | undefined): WorkingPlan {
+  if (kind === 'p3') return { decode: 'raw', space: 'p3', converted: false }
+  if (kind === 'icc' && icc && isP3Profile(icc)) {
+    return { decode: 'raw', space: 'p3', icc, converted: false }
+  }
+  return { decode: 'srgb', space: 'srgb', converted: kind !== 'srgb' }
 }

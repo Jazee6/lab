@@ -1,5 +1,12 @@
 import { ascii, fourcc, startsWith, u32be } from './bytes'
 
+/** Extensions we accept even when the browser reports no MIME type (HEIC on Windows, JXL…). */
+const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|avif|heic|heif|jxl|gif)$/i
+
+export function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || IMAGE_EXTENSIONS.test(file.name)
+}
+
 /** Formats a source image can be read from. */
 export type SourceFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'heic' | 'jxl' | 'gif'
 

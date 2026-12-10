@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
-import { canKeepOriginal, colourPlan } from './plan'
+import { displayP3Profile } from './icc'
+import { canKeepOriginal, colourPlan, workingPlan } from './plan'
 import { DEFAULT_SETTINGS, encodePlan, fitWithin, parseSettings } from './settings'
+import { srgbProfile } from './testing'
 
 describe('parseSettings', () => {
   test('keeps valid values and replaces invalid ones with defaults', () => {
@@ -72,5 +74,28 @@ describe('canKeepOriginal', () => {
   test('a rotated original needs its EXIF, so it is only kept along with it', () => {
     expect(canKeepOriginal({ ...base, orientation: 6 })).toBe(false)
     expect(canKeepOriginal({ ...base, orientation: 6, keepMetadata: true })).toBe(true)
+  })
+})
+
+describe('workingPlan', () => {
+  test('keeps Display P3 sources in P3, with their own profile when they carry one', () => {
+    const p3 = displayP3Profile()
+    expect(workingPlan('icc', p3)).toEqual({
+      decode: 'raw',
+      space: 'p3',
+      icc: p3,
+      converted: false,
+    })
+    expect(workingPlan('p3', undefined)).toEqual({ decode: 'raw', space: 'p3', converted: false })
+  })
+
+  test('converts every other space to sRGB, noting a lost gamut', () => {
+    expect(workingPlan('srgb', undefined)).toEqual({
+      decode: 'srgb',
+      space: 'srgb',
+      converted: false,
+    })
+    expect(workingPlan('icc', srgbProfile()).converted).toBe(true)
+    expect(workingPlan('other', undefined).converted).toBe(true)
   })
 })

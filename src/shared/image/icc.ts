@@ -189,11 +189,7 @@ let p3: Uint8Array | undefined
 
 /** Our own Display P3 profile (P3 primaries, D65 white, sRGB curve), written for nclx-only P3 images. */
 export function displayP3Profile(): Uint8Array {
-  p3 ??= matrixProfile('Display P3', [
-    [0.68, 0.32],
-    [0.265, 0.69],
-    [0.15, 0.06],
-  ])
+  p3 ??= matrixProfile('Display P3', P3_PRIMARIES)
   return p3
 }
 
@@ -218,17 +214,34 @@ function xyzTag(icc: Uint8Array, signature: string): Vec3 | null {
   return null
 }
 
-let srgbColorants: Mat3 | undefined
 const COLORANT_TOLERANCE = 0.003
+
+const SRGB_PRIMARIES: [number, number][] = [
+  [0.64, 0.33],
+  [0.3, 0.6],
+  [0.15, 0.06],
+]
+const P3_PRIMARIES: [number, number][] = [
+  [0.68, 0.32],
+  [0.265, 0.69],
+  [0.15, 0.06],
+]
+let srgbColorants: Mat3 | undefined
+let p3Colorants: Mat3 | undefined
 
 /** Whether a matrix profile has the sRGB (BT.709) primaries, as camera and editor profiles do. */
 export function isSrgbProfile(icc: Uint8Array): boolean {
-  srgbColorants ??= colorants([
-    [0.64, 0.33],
-    [0.3, 0.6],
-    [0.15, 0.06],
-  ]).matrix
-  const expected = srgbColorants
+  srgbColorants ??= colorants(SRGB_PRIMARIES).matrix
+  return hasColorants(icc, srgbColorants)
+}
+
+/** Whether a matrix profile has the Display P3 primaries, as iPhone photos do. */
+export function isP3Profile(icc: Uint8Array): boolean {
+  p3Colorants ??= colorants(P3_PRIMARIES).matrix
+  return hasColorants(icc, p3Colorants)
+}
+
+function hasColorants(icc: Uint8Array, expected: Mat3): boolean {
   return ['rXYZ', 'gXYZ', 'bXYZ'].every((signature, column) => {
     const value = xyzTag(icc, signature)
     return (

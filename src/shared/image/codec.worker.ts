@@ -6,6 +6,7 @@ import { exifOrientation, uprightExif, withoutPreviews } from './exif'
  * because an Entry's worker.ts is its Cloudflare side.
  */
 import {
+  CARRIES_METADATA,
   isAnimated,
   keepFormat,
   MIME,
@@ -15,8 +16,15 @@ import {
 } from './formats'
 import { type ColourKind, colourKind, displayP3Profile } from './icc'
 import { type Metadata, readMeta, writeMeta } from './metadata'
-import { canKeepOriginal, colourPlan } from './plan'
-import type { CodecRequest, CodecResponse, Note, ProcessResult } from './protocol'
+import { canKeepOriginal, colourPlan, workingPlan, type WorkingSpace } from './plan'
+import type {
+  CodecRequest,
+  CodecResponse,
+  Decoded,
+  DecodeNote,
+  Note,
+  ProcessResult,
+} from './protocol'
 import { encodePlan, fitWithin, type Settings } from './settings'
 
 declare const self: DedicatedWorkerGlobalScope
@@ -25,10 +33,14 @@ class Unsupported extends Error {}
 
 const THUMBNAIL_EDGE = 160
 
+/** Pixel buffers move to the other side instead of being copied: a large photo is hundreds of MB. */
+const transferables = (response: CodecResponse): Transferable[] =>
+  response.ok && response.kind === 'decode' ? [response.decoded.image.data.buffer] : []
+
 self.addEventListener('message', (event: MessageEvent<CodecRequest>) => {
   void handle(event.data).then(
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has no origin
-    (response) => self.postMessage(response),
+    (response) => self.postMessage(response, transferables(response)),
     (error: unknown) => {
       const response: CodecResponse = {
         id: event.data.id,
@@ -43,10 +55,17 @@ self.addEventListener('message', (event: MessageEvent<CodecRequest>) => {
 })
 
 async function handle(request: CodecRequest): Promise<CodecResponse> {
+  if (request.kind === 'encode') {
+    return { id: request.id, ok: true, kind: 'encode', result: await encodeEdited(request) }
+  }
   const bytes = new Uint8Array(await request.file.arrayBuffer())
   const source = sniff(bytes)
   if (!source) throw new Unsupported('Unknown image format')
   const meta = await readMeta(source, bytes)
+  if (request.kind === 'decode') {
+    const decoded = await decodeForEditing(bytes, source, meta, request.maxEdge)
+    return { id: request.id, ok: true, kind: 'decode', decoded }
+  }
   if (request.kind === 'preview') {
     return { id: request.id, ok: true, kind: 'preview', blob: await preview(bytes, source, meta) }
   }
@@ -117,6 +136,77 @@ async function processImage(
   }
 }
 
+async function decodeForEditing(
+  bytes: Uint8Array,
+  source: SourceFormat,
+  meta: Metadata,
+  maxEdge: number,
+): Promise<Decoded> {
+  const kind = colourKind(meta)
+  const plan = workingPlan(kind, meta.icc)
+  const notes: DecodeNote[] = []
+  if (isAnimated(source, bytes)) notes.push('first-frame')
+  if (plan.converted) notes.push('srgb')
+  let image = await decode(bytes, source, meta, kind, plan.decode)
+  const size = fitWithin(image.width, image.height, maxEdge)
+  if (size.width !== image.width || size.height !== image.height) {
+    image = await resize(image, size)
+    notes.push('downscaled')
+  }
+  return {
+    source,
+    image,
+    space: plan.space,
+    icc: plan.icc,
+    // A MakerNote preview would show what a Redaction hides.
+    exif: meta.exif ? withoutPreviews(uprightExif(meta.exif), { makerNote: true }) : undefined,
+    notes,
+  }
+}
+
+async function encodeEdited(request: {
+  image: ImageData
+  source: SourceFormat
+  space: WorkingSpace
+  icc?: Uint8Array
+  exif?: Uint8Array
+  settings: Settings
+}): Promise<ProcessResult> {
+  const { settings } = request
+  const target: OutputFormat =
+    settings.format === 'original' ? keepFormat(request.source) : settings.format
+  const notes: Note[] = []
+  let image = request.image
+  const size = fitWithin(image.width, image.height, settings.maxEdge)
+  if (size.width !== image.width || size.height !== image.height) image = await resize(image, size)
+  let icc: Uint8Array | undefined
+  if (request.space === 'p3') {
+    const profile = request.icc ?? displayP3Profile()
+    if (CARRIES_METADATA[target]) icc = profile
+    else {
+      image = await toSrgb(image, profile)
+      notes.push('srgb')
+    }
+  }
+  const exif = settings.keepMetadata ? request.exif : undefined
+  if (exif && !CARRIES_METADATA[target]) notes.push('metadata-dropped')
+  let output = await encode(image, target, settings)
+  if (icc || exif) output = await writeMeta(target, output, { icc, exif })
+  return {
+    blob: new Blob([output as BlobPart], { type: MIME[target] }),
+    format: target,
+    width: image.width,
+    height: image.height,
+    notes,
+  }
+}
+
+/** Pixels in the space of an RGB profile, converted to sRGB by the browser through a tagged PNG. */
+async function toSrgb(image: ImageData, icc: Uint8Array): Promise<ImageData> {
+  const png = await writeMeta('png', await encode(image, 'png', null), { icc })
+  return decodeNative(new Blob([png as BlobPart], { type: 'image/png' }), 'srgb')
+}
+
 /** Any source as a PNG the browser can show, with its colour profile kept. */
 async function preview(bytes: Uint8Array, source: SourceFormat, meta: Metadata): Promise<Blob> {
   const kind = colourKind(meta)
@@ -145,9 +235,7 @@ async function decode(
     if (mode === 'raw' || kind === 'srgb') return raw
     // libheif doesn't convert colour; let the browser do it by wrapping the pixels in a tagged PNG.
     const icc = meta.icc ?? (kind === 'p3' ? displayP3Profile() : undefined)
-    if (!icc) return raw
-    const png = await writeMeta('png', await encode(raw, 'png', null), { icc })
-    return decodeNative(new Blob([png as BlobPart], { type: 'image/png' }), 'srgb')
+    return icc ? toSrgb(raw, icc) : raw
   }
   const blob = new Blob([bytes as BlobPart])
   try {

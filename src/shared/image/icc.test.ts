@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { fourcc, u32be } from './bytes'
-import { colorants, colourKind, D50, displayP3Profile, isSrgbProfile } from './icc'
+import { colorants, colourKind, D50, displayP3Profile, isP3Profile, isSrgbProfile } from './icc'
 import { srgbProfile } from './testing'
 
 describe('colourKind', () => {
@@ -80,5 +80,13 @@ describe('Display P3 profile', () => {
     expect(matrix[0][0]).toBeCloseTo(0.5151, 3)
     expect(matrix[1][1]).toBeCloseTo(0.6922, 3)
     expect(matrix[2][2]).toBeCloseTo(0.7841, 3)
+  })
+})
+
+describe('isP3Profile', () => {
+  test('tells our Display P3 profile from an sRGB one', () => {
+    expect(isP3Profile(displayP3Profile())).toBe(true)
+    expect(isP3Profile(srgbProfile())).toBe(false)
+    expect(isSrgbProfile(displayP3Profile())).toBe(false)
   })
 })

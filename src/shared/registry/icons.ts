@@ -6,6 +6,7 @@ import {
   type LucideIcon,
   QrCodeIcon,
   SendIcon,
+  SlidersHorizontalIcon,
 } from 'lucide-react'
 
 /**
@@ -20,6 +21,7 @@ export const entryIcons = {
   'image-down': ImageDownIcon,
   'qr-code': QrCodeIcon,
   send: SendIcon,
+  'sliders-horizontal': SlidersHorizontalIcon,
 } satisfies Record<string, LucideIcon>
 
 export type EntryIconName = keyof typeof entryIcons

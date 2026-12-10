@@ -4,6 +4,8 @@ type Request = CodecRequest extends infer R ? (R extends unknown ? Omit<R, 'id'>
 
 type Job = {
   request: Request
+  /** Buffers handed to the worker rather than copied. */
+  transfer: Transferable[]
   /** Checked when a worker frees up; a stale job is skipped instead of run. */
   stale: () => boolean
   resolve: (response: CodecResponse | null) => void
@@ -22,9 +24,13 @@ export class CodecPool {
 
   constructor(private readonly size: number) {}
 
-  run(request: Request, stale: () => boolean = () => false): Promise<CodecResponse | null> {
+  run(
+    request: Request,
+    stale: () => boolean = () => false,
+    transfer: Transferable[] = [],
+  ): Promise<CodecResponse | null> {
     return new Promise((resolve) => {
-      this.queue.push({ request, stale, resolve })
+      this.queue.push({ request, transfer, stale, resolve })
       this.pump()
     })
   }
@@ -51,7 +57,7 @@ export class CodecPool {
       slot.job = job
       slot.id = this.nextId++
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has no origin
-      slot.worker.postMessage({ ...job.request, id: slot.id } as CodecRequest)
+      slot.worker.postMessage({ ...job.request, id: slot.id } as CodecRequest, job.transfer)
     }
   }
 
