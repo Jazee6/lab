@@ -80,7 +80,11 @@ export function CompareDialog({
   const desktop = useMediaQuery('(min-width: 48rem)')
   const [split, setSplit] = useState(50)
   const [zoom, setZoom] = useState<'fit' | 'actual'>('fit')
-  const sources = useSources(item, preview)
+  // Kept while the dialog animates out, so its content doesn't vanish halfway through closing.
+  const [shown, setShown] = useState(item)
+  if (item && item !== shown) setShown(item)
+  const current = item ?? shown
+  const sources = useSources(current, preview)
   const stageRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
 
@@ -91,9 +95,9 @@ export function CompareDialog({
   }
   const locale = getLocale()
   const open = item !== null && item.result !== undefined
-  const title = item?.file.name ?? ''
+  const title = current?.file.name ?? ''
 
-  const result = item?.result
+  const result = current?.result
   const ratio = result ? result.width / result.height : 1
   const stage = result && (
     <div
@@ -180,7 +184,7 @@ export function CompareDialog({
       <div className="max-h-[65vh] w-full overflow-auto rounded-xl">{stage}</div>
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <Badge variant="outline" className="tabular-nums">
-          {m.image_compressor__original()} · {formatBytes(item.file.size, locale)}
+          {m.image_compressor__original()} · {formatBytes(current?.file.size ?? 0, locale)}
         </Badge>
         <ToggleGroup
           variant="outline"
