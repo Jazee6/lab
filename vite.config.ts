@@ -44,6 +44,33 @@ function dropOrtWasm(): Plugin {
   }
 }
 
+/**
+ * jSquash picks its multi-threaded AVIF, JPEG XL and OxiPNG builds only when wasm threads work, which
+ * needs cross-origin isolation this site doesn't have (ADR-0013). Those builds spawn nested workers
+ * that also trip a Vite build bug, so they're swapped for a stub and never bundled.
+ */
+function jsquashSingleThread(): Plugin {
+  const stub = '\0jsquash-single-thread'
+  return {
+    name: 'lab:jsquash-single-thread',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer?.includes('/@jsquash/')) return null
+      return /(_mt(_simd)?\.js|pkg-parallel\/squoosh_oxipng\.js)$/.test(source) ? stub : null
+    },
+    load(id) {
+      if (id !== stub) return null
+      return [
+        "const fail = () => { throw new Error('jSquash multi-threading is disabled') }",
+        'export default fail',
+        'export const initThreadPool = fail',
+        'export const optimise = fail',
+        'export const optimise_raw = fail',
+      ].join('\n')
+    },
+  }
+}
+
 export default defineConfig(({ isPreview }) => ({
   resolve: {
     tsconfigPaths: true,
@@ -52,10 +79,23 @@ export default defineConfig(({ isPreview }) => ({
     alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/webgpu' }],
   },
   publicDir: '.generated/public',
+  // Vite's dependency optimizer breaks jSquash's `new URL('*.wasm', import.meta.url)` in dev.
+  optimizeDeps: {
+    exclude: [
+      '@jsquash/avif',
+      '@jsquash/jpeg',
+      '@jsquash/jxl',
+      '@jsquash/oxipng',
+      '@jsquash/png',
+      '@jsquash/resize',
+      '@jsquash/webp',
+    ],
+  },
   // The Local AI inference worker loads onnxruntime-web, which code-splits with dynamic imports.
-  worker: { format: 'es', plugins: () => [dropOrtWasm()] },
+  worker: { format: 'es', plugins: () => [dropOrtWasm(), jsquashSingleThread()] },
   plugins: [
     seoAssets(),
+    jsquashSingleThread(),
     dropOrtWasm(),
     paraglideVitePlugin(paraglideOptions),
     cloudflare({

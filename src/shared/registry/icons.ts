@@ -2,6 +2,7 @@ import {
   BrainCircuitIcon,
   ClipboardListIcon,
   CpuIcon,
+  ImageDownIcon,
   type LucideIcon,
   QrCodeIcon,
   SendIcon,
@@ -16,6 +17,7 @@ export const entryIcons = {
   'brain-circuit': BrainCircuitIcon,
   'clipboard-list': ClipboardListIcon,
   cpu: CpuIcon,
+  'image-down': ImageDownIcon,
   'qr-code': QrCodeIcon,
   send: SendIcon,
 } satisfies Record<string, LucideIcon>

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BuiltInAiRouteImport } from './routes/built-in-ai'
 import { Route as ClipboardRouteImport } from './routes/clipboard'
 import { Route as DropRouteImport } from './routes/drop'
+import { Route as ImageCompressorRouteImport } from './routes/image-compressor'
 import { Route as LocalAiRouteImport } from './routes/local-ai'
 import { Route as QrCodeRouteImport } from './routes/qr-code'
 import { Route as PIndexRouteImport } from './routes/p/index'
@@ -37,6 +38,11 @@ const DropRoute = DropRouteImport.update({
   path: '/drop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImageCompressorRoute = ImageCompressorRouteImport.update({
+  id: '/image-compressor',
+  path: '/image-compressor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocalAiRoute = LocalAiRouteImport.update({
   id: '/local-ai',
   path: '/local-ai',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/built-in-ai': typeof BuiltInAiRoute
   '/clipboard': typeof ClipboardRoute
   '/drop': typeof DropRoute
+  '/image-compressor': typeof ImageCompressorRoute
   '/local-ai': typeof LocalAiRoute
   '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/built-in-ai': typeof BuiltInAiRoute
   '/clipboard': typeof ClipboardRoute
   '/drop': typeof DropRoute
+  '/image-compressor': typeof ImageCompressorRoute
   '/local-ai': typeof LocalAiRoute
   '/qr-code': typeof QrCodeRoute
   '/p': typeof PIndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/built-in-ai': typeof BuiltInAiRoute
   '/clipboard': typeof ClipboardRoute
   '/drop': typeof DropRoute
+  '/image-compressor': typeof ImageCompressorRoute
   '/local-ai': typeof LocalAiRoute
   '/qr-code': typeof QrCodeRoute
   '/p/': typeof PIndexRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/built-in-ai'
     | '/clipboard'
     | '/drop'
+    | '/image-compressor'
     | '/local-ai'
     | '/qr-code'
     | '/p/'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/built-in-ai'
     | '/clipboard'
     | '/drop'
+    | '/image-compressor'
     | '/local-ai'
     | '/qr-code'
     | '/p'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/built-in-ai'
     | '/clipboard'
     | '/drop'
+    | '/image-compressor'
     | '/local-ai'
     | '/qr-code'
     | '/p/'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   BuiltInAiRoute: typeof BuiltInAiRoute
   ClipboardRoute: typeof ClipboardRoute
   DropRoute: typeof DropRoute
+  ImageCompressorRoute: typeof ImageCompressorRoute
   LocalAiRoute: typeof LocalAiRoute
   QrCodeRoute: typeof QrCodeRoute
   PIndexRoute: typeof PIndexRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DropRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/image-compressor': {
+      id: '/image-compressor'
+      path: '/image-compressor'
+      fullPath: '/image-compressor'
+      preLoaderRoute: typeof ImageCompressorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/local-ai': {
       id: '/local-ai'
       path: '/local-ai'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuiltInAiRoute: BuiltInAiRoute,
   ClipboardRoute: ClipboardRoute,
   DropRoute: DropRoute,
+  ImageCompressorRoute: ImageCompressorRoute,
   LocalAiRoute: LocalAiRoute,
   QrCodeRoute: QrCodeRoute,
   PIndexRoute: PIndexRoute,
