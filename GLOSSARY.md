@@ -88,6 +88,32 @@ _Avoid_: capability, mode, pipeline, 模式, 功能
 Local AI 精选清单中的一个模型，由页面自己下载并在本机运行，下载一次后缓存在本机；每个 Model 只属于一个 Task，即使它本身还能做别的事。区别于 Built-in AI 中由浏览器提供的模型。
 _Avoid_: checkpoint, weights, 权重
 
+## Image Editor
+
+**Edit**:
+一张图在 Image Editor 中的全部工作：原图，加上作用在它上面的几何变换、Adjustment、Redaction 与 Annotation；原图始终不变，导出时才合成。
+_Avoid_: project, document, 草稿, 工程
+
+**Adjustment**:
+一项可单独调节的调色参数（如曝光、色温、锐化），随时可改回。
+_Avoid_: filter, effect, 参数, 效果
+
+**Look**:
+一组 Adjustment 取值的命名组合，界面上称为「滤镜」；套用后各项仍可单独微调。区别于 Image Compressor 中决定压缩质量的 Preset。
+_Avoid_: filter, preset, 预设
+
+**Annotation**:
+叠加在图上、导出前可再选中修改的元素：文字、箭头、矩形、椭圆、画笔或 Watermark；固定在原图像素上，随几何变换一起变换。
+_Avoid_: markup, shape, layer, 标记, 图层
+
+**Watermark**:
+平铺在整张图上的文字 Annotation。
+_Avoid_: stamp, logo, 印章
+
+**Redaction**:
+用马赛克或模糊遮住的一块区域；导出后被遮住的原像素不可恢复，因此不算 Annotation。
+_Avoid_: mask, blur, censor, 遮罩, 涂抹
+
 ## Visibility
 
 **Owner**:
