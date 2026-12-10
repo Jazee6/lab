@@ -2,6 +2,8 @@ import { DownloadIcon, ImageIcon, RotateCwIcon, XIcon } from 'lucide-react'
 
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { outputName } from '@/shared/image/formats'
+import type { Note } from '@/shared/image/protocol'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import {
@@ -16,8 +18,6 @@ import {
 import { Spinner } from '@/shared/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
-import { outputName } from './formats'
-import type { Note } from './protocol'
 import { FORMAT_LABEL } from './settings-panel'
 import { formatBytes, formatChange, percentChange } from './size'
 import type { ImageItem } from './use-compressor'

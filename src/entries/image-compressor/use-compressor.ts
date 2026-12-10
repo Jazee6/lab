@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { SourceFormat } from './formats'
-import { CodecPool, poolSize } from './pool'
-import type { CodecError, ProcessResult } from './protocol'
-import { loadSettings, saveSettings, type Settings } from './settings'
+import type { SourceFormat } from '@/shared/image/formats'
+import { CodecPool, poolSize } from '@/shared/image/pool'
+import type { CodecError, ProcessResult } from '@/shared/image/protocol'
+import { loadSettings, saveSettings, type Settings } from '@/shared/image/settings'
 
 export type ImageItem = {
   id: string
@@ -24,11 +24,12 @@ export function isImageFile(file: File): boolean {
 }
 
 const REPROCESS_DELAY = 400
+const SETTINGS_KEY = 'image-compressor:settings'
 
 /** The list of images, the settings they share, and the codec pool that processes them. */
 export function useCompressor() {
   // Read on first render: the panel that shows settings only appears once images are added, after hydration.
-  const [settings, setSettings] = useState<Settings>(loadSettings)
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(SETTINGS_KEY))
   const [items, setItems] = useState<ImageItem[]>([])
   const pool = useRef<CodecPool | null>(null)
   // The latest job per item; results of older ones are dropped.
@@ -117,7 +118,7 @@ export function useCompressor() {
       const next = { ...settingsRef.current, ...patch }
       settingsRef.current = next
       setSettings(next)
-      saveSettings(next)
+      saveSettings(SETTINGS_KEY, next)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => {
         for (const item of itemsRef.current) process(item.id, item.file, !item.thumbnail)

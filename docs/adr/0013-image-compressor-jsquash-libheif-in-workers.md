@@ -16,7 +16,7 @@ Tool `image-compressor` 在本机完成压缩、转换格式（JPEG / PNG / WebP
 
 ## Consequences
 
-- 新增依赖 `@jsquash/*` 和 `libheif-js`，只在 `src/entries/image-compressor/` 的 Worker 一侧 import。
+- 新增依赖 `@jsquash/*` 和 `libheif-js`，只在 Worker 一侧 import；编解码层位于 `src/shared/image/`，由 `image-compressor` 与 `image-editor` 共用（见 ADR-0014）。
 - ICC 和 EXIF 的读取与写回（JPEG 的 APP1/APP2 段、PNG 的 iCCP/eXIf 块、WebP 的 VP8X/ICCP/EXIF 块）由 Entry 自己实现，需要单元测试覆盖。
 - wasm 作为 Workers 静态资源部署，单个文件不能超过 25 MiB。实际最大的是 AVIF 编码器，约 3.5 MB。
 - 站点没有跨源隔离（COOP/COEP），用不了 wasm 线程。jSquash 的 AVIF、JPEG XL 和 OxiPNG 多线程构建由 `vite.config.ts` 里的 `jsquashSingleThread` 插件换成 stub，不会打包进来。

@@ -46,19 +46,18 @@ export function parseSettings(value: unknown): Settings {
   return merged as Settings
 }
 
-const STORAGE_KEY = 'image-compressor:settings'
-
-export function loadSettings(): Settings {
+/** Settings saved under an Entry's own key, with anything invalid falling back to its default. */
+export function loadSettings(key: string): Settings {
   try {
-    return parseSettings(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
+    return parseSettings(JSON.parse(localStorage.getItem(key) ?? 'null'))
   } catch {
     return DEFAULT_SETTINGS
   }
 }
 
-export function saveSettings(settings: Settings): void {
+export function saveSettings(key: string, settings: Settings): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(key, JSON.stringify(settings))
   } catch {
     // Storage full or blocked: the settings just won't be remembered.
   }

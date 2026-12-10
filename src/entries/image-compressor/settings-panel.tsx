@@ -1,6 +1,15 @@
 import { useState } from 'react'
 
 import { m } from '@/paraglide/messages.js'
+import { OUTPUT_FORMATS, type OutputFormat } from '@/shared/image/formats'
+import {
+  EDGE_LIMITS,
+  MAX_EDGES,
+  type Preset,
+  presetQuality,
+  PRESETS,
+  type Settings,
+} from '@/shared/image/settings'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Field, FieldGroup, FieldLabel } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
@@ -14,16 +23,6 @@ import {
 } from '@/shared/ui/select'
 import { Slider } from '@/shared/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
-
-import { OUTPUT_FORMATS, type OutputFormat } from './formats'
-import {
-  EDGE_LIMITS,
-  MAX_EDGES,
-  type Preset,
-  presetQuality,
-  PRESETS,
-  type Settings,
-} from './settings'
 
 export const FORMAT_LABEL: Record<OutputFormat, string> = {
   jpeg: 'JPEG',
