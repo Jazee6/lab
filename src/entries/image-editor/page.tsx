@@ -422,7 +422,8 @@ function Workspace({
             setMode(value as Mode)
             setSelection(null)
           }}
-          className="lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto"
+          // The scrolling panel clips at its edges; a little padding keeps field borders and focus rings whole.
+          className="lg:-mx-1 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:px-1 lg:pb-1"
         >
           <TabsList className="w-full">
             <TabsTrigger value="crop">{m.image_editor__tab_crop()}</TabsTrigger>
