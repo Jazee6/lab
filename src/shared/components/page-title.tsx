@@ -16,7 +16,7 @@ export function PageTitle({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <h1 className="font-heading flex items-center gap-2.5 text-2xl font-semibold">
-        {Icon && <Icon aria-hidden className="text-muted-foreground size-6" />}
+        {Icon && <Icon aria-hidden className="vt-entry-icon text-muted-foreground size-6" />}
         {title}
       </h1>
       {status}

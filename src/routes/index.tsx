@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { EntryList } from '@/shared/components/entry-list'
+import { HomeEntries } from '@/shared/home/home'
 import { cn } from '@/shared/lib/utils'
 import { getHomeEntries } from '@/shared/registry/functions'
 import { homeHead } from '@/shared/seo/head'
@@ -10,6 +10,7 @@ import { buttonVariants } from '@/shared/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/shared/ui/empty'
 
 export const Route = createFileRoute('/')({
+  staticData: { wide: true },
   loader: () => getHomeEntries(),
   head: ({ loaderData }) =>
     homeHead(
@@ -24,7 +25,7 @@ export const Route = createFileRoute('/')({
 function Home() {
   const { isOwner, entries } = Route.useLoaderData()
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4">
       {isOwner && (
         <Link to="/p" className={cn(buttonVariants({ variant: 'outline' }), 'self-end')}>
           {m.owner_panel()}
@@ -38,13 +39,7 @@ function Home() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <>
-          <EntryList title={m.home_tools()} entries={entries.filter((e) => e.kind === 'tool')} />
-          <EntryList
-            title={m.home_experiments()}
-            entries={entries.filter((e) => e.kind === 'experiment')}
-          />
-        </>
+        <HomeEntries entries={entries} />
       )}
     </div>
   )

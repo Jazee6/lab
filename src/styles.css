@@ -123,6 +123,23 @@
   @apply bg-background/80 backdrop-blur-[20px] backdrop-saturate-180;
 }
 
+/* Shared by the homepage's active icon and the Entry page's title icon, so one flies into the other. */
+@utility vt-entry-icon {
+  view-transition-name: entry-icon;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
