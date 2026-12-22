@@ -37,7 +37,7 @@ export async function createParticles(
   try {
     const adapter = await navigator.gpu.requestAdapter()
     device = await adapter?.requestDevice()
-    const context = canvas.getContext('webgpu')
+    const context = canvas.getContext('webgpu') as GPUCanvasContext | null
     if (!device || !context || signal.aborted) {
       device?.destroy()
       return null
