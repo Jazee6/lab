@@ -17,7 +17,7 @@ const ROWS = [
   // Where the noise starts, where the first cell does, and the window's place in the tiled textures.
   ['noise', 'cells'],
   ['tile', 'hdr'],
-  ['origin', 'far'],
+  ['origin', 'padding'],
   ['sun', 'haze'],
   ['sunlight', 'shafts'],
   ['wet', 'grit', 'exposure', 'elapsed'],

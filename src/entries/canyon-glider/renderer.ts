@@ -21,7 +21,7 @@ import {
   TRAIL_PASS,
   TRAIL_POINTS,
 } from './shaders/sprites'
-import { CELL_FLOATS, FAR, TILE, WINDOW_CELLS, WINDOW_KNOTS } from './shaders/world'
+import { CELL_FLOATS, TILE, WINDOW_CELLS, WINDOW_KNOTS } from './shaders/world'
 import type { Weather } from './weather'
 
 /** WebGPU's usage flags; TypeScript's DOM types declare the interfaces but not these constants. */
@@ -58,7 +58,7 @@ const TIERS = {
 } as const satisfies Record<Quality, { rays: number; pixels: number; steps: number }>
 const AUTO_RAYS = { min: 0.25, max: 2.6 } as const
 /** GPU time per frame, in ms, that auto quality steers into; 60 fps leaves 16.7. */
-const COMFORT = { low: 9.5, target: 11.5, high: 13 } as const
+const COMFORT = { low: 8.2, target: 9.8, high: 11 } as const
 const PROBE_EVERY = 6
 const PROBES = 5
 /** Seconds the shutter stays open for motion blur. */
@@ -698,7 +698,7 @@ async function start(
       tile: [wrap(origin[0], TILE), wrap(origin[1], TILE), wrap(origin[2], TILE)],
       hdr: hdr ? 1 : 0,
       origin,
-      far: FAR,
+      padding: 0,
       sun: weather.sun,
       haze: weather.haze,
       sunlight: weather.sunlight,

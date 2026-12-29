@@ -254,6 +254,7 @@ export function Stage({
         handles={hudRef}
         shown={flying || phase === 'paused' || phase === 'resuming'}
         aiming={flying}
+        below={!immersed}
       />
       <div className={cn('absolute inset-0 flex overflow-y-auto', !immersed && 'pt-14')}>
         {phase === 'demo' && (
@@ -525,10 +526,13 @@ function Hud({
   handles,
   shown,
   aiming,
+  below,
 }: {
   handles: RefObject<HudHandles>
   shown: boolean
   aiming: boolean
+  /** Makes room for the site's header. */
+  below: boolean
 }) {
   const hold = (key: keyof HudHandles) => (element: Element | null) => {
     Object.assign(handles.current, { [key]: element })
@@ -540,7 +544,10 @@ function Hud({
     >
       <span
         ref={hold('score')}
-        className="font-heading absolute inset-x-0 top-5 text-center text-2xl font-medium tabular-nums"
+        className={cn(
+          'font-heading absolute inset-x-0 text-center text-2xl font-medium tabular-nums',
+          below ? 'top-19' : 'top-5',
+        )}
       />
       <div ref={hold('gauge')} className="absolute top-1/2 left-1/2 opacity-0">
         <svg viewBox="0 0 200 200" className="size-full overflow-visible fill-none stroke-current">

@@ -128,7 +128,7 @@ export function createSound(signal: AbortSignal): Sound {
       const gust =
         1 + 0.18 * Math.sin(context.currentTime * 1.7) * Math.sin(context.currentTime * 0.61)
       ease(wind.filter.frequency, (260 + pace * 1300) * gust)
-      ease(wind.gain.gain, (0.03 + pace * pace * 0.3) * gust)
+      ease(wind.gain.gain, (0.07 + pace * pace * 0.3) * gust)
       ease(rumble.filter.frequency, 80 + pace * 130)
       ease(rumble.gain.gain, 0.1 + pace * 0.34)
       const low = clamp(1 - flight.h / 14)
