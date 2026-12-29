@@ -11,3 +11,4 @@ Experiments and small tools that run on your device — [lab.vuiki.com](https://
 - [Drop](https://lab.vuiki.com/drop) — peer-to-peer file transfer, end-to-end encrypted
 - [Built-in AI](https://lab.vuiki.com/built-in-ai) — experiment with the browser's built-in AI APIs
 - [Local AI](https://lab.vuiki.com/local-ai) — download open models and run them on your own GPU with WebGPU
+- [Canyon Glider](https://lab.vuiki.com/canyon-glider) — a 3D gliding game made entirely of code, with a new canyon every day

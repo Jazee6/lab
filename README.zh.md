@@ -11,3 +11,4 @@
 - [文件直传](https://lab.vuiki.com/zh/drop) — 设备间点对点传文件，端到端加密
 - [内置 AI](https://lab.vuiki.com/zh/built-in-ai) — 试用浏览器内置的 AI API
 - [本机 AI](https://lab.vuiki.com/zh/local-ai) — 下载开放模型，用 WebGPU 在自己的 GPU 上运行
+- [峡谷滑翔](https://lab.vuiki.com/zh/canyon-glider) — 完全由代码生成的 3D 滑翔小游戏，每天一条新峡谷

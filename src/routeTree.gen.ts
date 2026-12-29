@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BuiltInAiRouteImport } from './routes/built-in-ai'
+import { Route as CanyonGliderRouteImport } from './routes/canyon-glider'
 import { Route as ClipboardRouteImport } from './routes/clipboard'
 import { Route as DropRouteImport } from './routes/drop'
 import { Route as ImageCompressorRouteImport } from './routes/image-compressor'
@@ -27,6 +28,11 @@ const IndexRoute = IndexRouteImport.update({
 const BuiltInAiRoute = BuiltInAiRouteImport.update({
   id: '/built-in-ai',
   path: '/built-in-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CanyonGliderRoute = CanyonGliderRouteImport.update({
+  id: '/canyon-glider',
+  path: '/canyon-glider',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClipboardRoute = ClipboardRouteImport.update({
@@ -68,6 +74,7 @@ const PIndexRoute = PIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/built-in-ai': typeof BuiltInAiRoute
+  '/canyon-glider': typeof CanyonGliderRoute
   '/clipboard': typeof ClipboardRoute
   '/drop': typeof DropRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/built-in-ai': typeof BuiltInAiRoute
+  '/canyon-glider': typeof CanyonGliderRoute
   '/clipboard': typeof ClipboardRoute
   '/drop': typeof DropRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/built-in-ai': typeof BuiltInAiRoute
+  '/canyon-glider': typeof CanyonGliderRoute
   '/clipboard': typeof ClipboardRoute
   '/drop': typeof DropRoute
   '/image-compressor': typeof ImageCompressorRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/built-in-ai'
+    | '/canyon-glider'
     | '/clipboard'
     | '/drop'
     | '/image-compressor'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/built-in-ai'
+    | '/canyon-glider'
     | '/clipboard'
     | '/drop'
     | '/image-compressor'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/built-in-ai'
+    | '/canyon-glider'
     | '/clipboard'
     | '/drop'
     | '/image-compressor'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BuiltInAiRoute: typeof BuiltInAiRoute
+  CanyonGliderRoute: typeof CanyonGliderRoute
   ClipboardRoute: typeof ClipboardRoute
   DropRoute: typeof DropRoute
   ImageCompressorRoute: typeof ImageCompressorRoute
@@ -161,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/built-in-ai'
       fullPath: '/built-in-ai'
       preLoaderRoute: typeof BuiltInAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/canyon-glider': {
+      id: '/canyon-glider'
+      path: '/canyon-glider'
+      fullPath: '/canyon-glider'
+      preLoaderRoute: typeof CanyonGliderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clipboard': {
@@ -218,6 +238,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BuiltInAiRoute: BuiltInAiRoute,
+  CanyonGliderRoute: CanyonGliderRoute,
   ClipboardRoute: ClipboardRoute,
   DropRoute: DropRoute,
   ImageCompressorRoute: ImageCompressorRoute,

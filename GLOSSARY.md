@@ -114,6 +114,36 @@ _Avoid_: stamp, logo, 印章
 用马赛克或模糊遮住的一块区域；导出后被遮住的原像素不可恢复，因此不算 Annotation。
 _Avoid_: mask, blur, censor, 遮罩, 涂抹
 
+## Canyon Glider
+
+**Canyon**:
+由一个种子唯一决定的无尽峡谷；种子相同，任何人看到的都是同一条。
+_Avoid_: map, level, world, 地图, 关卡
+
+**Daily Canyon**:
+以 UTC 日期为种子的 Canyon，当天所有人飞同一条；只有它有 Leaderboard。
+_Avoid_: daily challenge, 每日挑战
+
+**Flight**:
+在一条 Canyon 中从起飞到撞毁的一次飞行，得到一个分数。
+_Avoid_: run, game, session, round, 一局
+
+**Proximity**:
+翼尖贴近岩壁时累积、离开后回落的得分倍率，界面上称为「贴壁倍率」。
+_Avoid_: combo, multiplier, 连击
+
+**Recording**:
+一次 Flight 的全部操作输入，足以完整重现这次 Flight，Lab 据此自行算出分数。
+_Avoid_: replay, log, 回放
+
+**Callsign**:
+飞行者在 Leaderboard 上的署名，由 Lab 的词表随机组合而成，可以换一个，但不能自己输入。
+_Avoid_: nickname, username, 昵称
+
+**Leaderboard**:
+一条 Daily Canyon 的公开排名，每位飞行者只计最高分。
+_Avoid_: ranking, scoreboard, 总榜
+
 ## Visibility
 
 **Owner**:
