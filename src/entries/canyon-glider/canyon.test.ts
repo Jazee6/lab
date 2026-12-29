@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createAutopilot } from './autopilot'
-import { Canyon, CELL, difficulty, LANDMARK } from './canyon'
+import { Canyon, CELL, difficulty, LANDMARK, STRETCH, VAULT } from './canyon'
 import { step, takeOff, TICKS_PER_SECOND } from './flight'
 
 describe('Canyon', () => {
@@ -35,15 +35,57 @@ describe('Canyon', () => {
   test('gets narrower and harder', () => {
     expect(difficulty(0)).toBe(0)
     const canyon = new Canyon('narrow')
-    const average = (from: number) => {
-      let sum = 0
-      for (let i = 0; i < 40; i++) {
-        canyon.locate(from + i * 20)
-        sum += canyon.width
+    const average = (from: number, kind: number) => {
+      const widths: number[] = []
+      for (let z = from; z < from + 8000; z += 20) {
+        if (canyon.stretch(Math.floor(z / CELL)).kind !== kind) continue
+        canyon.locate(z)
+        widths.push(canyon.width)
       }
-      return sum / 40
+      return widths.reduce((sum, width) => sum + width, 0) / widths.length
     }
-    expect(average(9000)).toBeLessThan(average(0) * 0.75)
+    for (const kind of [STRETCH.open, STRETCH.slot, STRETCH.cave]) {
+      expect(average(20_000, kind)).toBeLessThan(average(0, kind) * 0.92)
+    }
+  })
+
+  test('opens wide, then a slot, then falls', () => {
+    for (let i = 0; i < 20; i++) {
+      const canyon = new Canyon(`opening-${i}`)
+      const kinds = new Set<number>()
+      for (let cell = 0; cell < 9; cell++) kinds.add(canyon.stretch(cell).kind)
+      expect([...kinds]).toEqual([STRETCH.open, STRETCH.slot, STRETCH.falls])
+    }
+  })
+
+  test('Stretches cover every cell, whatever order they are asked for', () => {
+    const forwards = new Canyon('cells')
+    const backwards = new Canyon('cells')
+    backwards.stretch(300)
+    for (let cell = 0; cell < 300; cell++) {
+      const stretch = forwards.stretch(cell)
+      expect(cell).toBeGreaterThanOrEqual(stretch.first)
+      expect(cell).toBeLessThanOrEqual(stretch.last)
+      expect(backwards.stretch(cell)).toEqual(stretch)
+    }
+  })
+
+  test('caves are roofed but leave room underneath', () => {
+    let caves = 0
+    for (let i = 0; i < 10; i++) {
+      const canyon = new Canyon(`cave-${i}`)
+      for (let cell = 0; cell < 80; cell++) {
+        const cave = canyon.stretch(cell)
+        if (cave.kind !== STRETCH.cave || cave.first !== cell) continue
+        caves++
+        const middle = (cave.from + cave.to) / 2
+        canyon.locate(middle)
+        const { x, width } = canyon
+        expect(canyon.distance(x, cave.roof + 6, middle)).toBeLessThan(0)
+        expect(cave.roof - width * width * VAULT).toBeGreaterThan(20)
+      }
+    }
+    expect(caves).toBeGreaterThan(20)
   })
 
   test('the way through a gate is clear', () => {

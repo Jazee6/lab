@@ -6,7 +6,7 @@ import { RANKED_TICKS, STEER, step, takeOff } from './flight'
  * to the physics or the Canyons, so pages loaded before a deploy can't submit Flights the Worker
  * would replay differently.
  */
-export const SIM_VERSION = 1
+export const SIM_VERSION = 2
 
 const MAX_BYTES = RANKED_TICKS * 2
 export const MAX_RECORDING_CHARS = Math.ceil(MAX_BYTES / 3) * 4

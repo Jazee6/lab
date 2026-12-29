@@ -1,4 +1,4 @@
-import type { Canyon } from './canyon'
+import { type Canyon, grade } from './canyon'
 
 /**
  * The physics of a Flight, at a fixed 30 steps a second. The browser flies with it and the Worker
@@ -17,13 +17,15 @@ export const NEAR = 7
 
 const HALF_SPAN = 3.2
 const GRAVITY = 16
-const DRAG = 0.00155
-const START_SPEED = 36
-const START_HEIGHT = 27
+const DRAG = 0.0013
+/** Forward pull, in m/s², for every whole Proximity above 1: air squeezed against the rock. */
+const THRUST = 1
+const START_SPEED = 42
+const START_HEIGHT = 45
 const STALL_SPEED = 22
 /** From here up the air gets too thin to climb, which keeps the glider in the canyon. */
-const THIN_AIR = 44
-const CEILING = 54
+const THIN_AIR = 92
+export const CEILING = 110
 
 export type Flight = {
   tick: number
@@ -34,7 +36,7 @@ export type Flight = {
   speed: number
   /** Sideways metres per metre forward. */
   heading: number
-  /** Metres climbed per metre forward, relative to the river. */
+  /** Metres climbed per metre forward, relative to the river's grade. */
   climb: number
   /** -1 for a full bank to the left, 1 to the right. */
   bank: number
@@ -82,8 +84,9 @@ export function step(flight: Flight, canyon: Canyon, steerX: number, steerY: num
   if (flight.crashed) return
   const f = flight
   canyon.locate(f.z)
-  const { fall } = canyon
-  const authority = clamp(f.speed / 30, 0.4, 1.2)
+  const { floor } = canyon
+  const slope = grade(f.z)
+  const authority = clamp(f.speed / 30, 0.4, 1.5)
 
   const turn = clamp((steerX / STEER - f.heading) * 2.6, -1, 1)
   f.bank += (turn - f.bank) * 0.28
@@ -91,19 +94,22 @@ export function step(flight: Flight, canyon: Canyon, steerX: number, steerY: num
 
   let goal = (steerY / STEER) * 0.62
   if (f.speed < STALL_SPEED) goal -= (STALL_SPEED - f.speed) * 0.07
-  if (f.h > THIN_AIR) goal = Math.min(goal, (CEILING - f.h) * 0.05)
+  if (f.h > THIN_AIR) goal = Math.min(goal, (CEILING - f.h) * 0.03)
   f.climb += clamp((goal - f.climb) * 4, -1.7, 1.7) * authority * DT
 
-  const rise = f.climb - fall
+  const rise = f.climb - slope
   const length = Math.sqrt(1 + f.heading * f.heading + rise * rise)
   const pull = (-GRAVITY * rise) / length
-  f.speed += (pull - DRAG * f.speed * f.speed - Math.abs(f.bank) * 0.8) * DT
+  const push = (f.proximity - 1) * THRUST
+  f.speed += (pull + push - DRAG * f.speed * f.speed - Math.abs(f.bank) * 0.8) * DT
   f.speed = Math.max(f.speed, 8)
 
   const forward = (f.speed / length) * DT
   f.z += forward
   f.x += f.heading * forward
-  f.h += f.climb * forward
+  // The river falls away under the glider rather than taking it along.
+  canyon.locate(f.z)
+  f.h += rise * forward + floor - canyon.floor
   f.tick++
 
   const tilt = f.bank * 1.1

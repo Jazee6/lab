@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { createAutopilot } from './autopilot'
 import { Canyon } from './canyon'
-import { RANKED_TICKS, STEER, step, takeOff } from './flight'
+import { CEILING, RANKED_TICKS, STEER, step, takeOff } from './flight'
 import { decodeRecording, encodeRecording, MAX_RECORDING_CHARS, replay } from './recording'
 
 /** Flies for a while and keeps the steering, like game.ts does. */
@@ -62,10 +62,10 @@ describe('Recording', () => {
     const wobble = Int8Array.from({ length: 900 }, (_, i) => ((i * 7) % 41) - 20)
     expect([rock, replay('golden', wobble)]).toMatchInlineSnapshot(`
       [
-        -16113.554475796827,
+        -32553.200270575177,
         {
-          "distance": 280,
-          "score": 284,
+          "distance": 305,
+          "score": 305,
         },
       ]
     `)
@@ -94,6 +94,7 @@ describe('Flight', () => {
       step(flight, canyon, Math.round(canyon.drift * STEER), STEER)
       highest = Math.max(highest, flight.h)
     }
-    expect(highest).toBeLessThan(58)
+    expect(highest).toBeGreaterThan(60)
+    expect(highest).toBeLessThan(CEILING + 3)
   })
 })

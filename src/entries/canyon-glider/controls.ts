@@ -17,6 +17,8 @@ const KEYS: Record<string, [x: number, y: number]> = {
 }
 /** How far from the middle the pointer steers fully, as a share of the shorter side. */
 export const REACH = 0.42
+/** Ticks until the pointer steers fully: it still rests on the button that started the Flight. */
+const EASE_IN = 45
 
 const clamp = (value: number) => Math.min(Math.max(value, -1), 1)
 
@@ -29,6 +31,7 @@ export function createControls(
   const pointer = { x: 0, y: 0 }
   const keys = { x: 0, y: 0 }
   let source: 'pointer' | 'keys' = 'pointer'
+  let ticks = 0
 
   surface.addEventListener(
     'pointermove',
@@ -57,7 +60,10 @@ export function createControls(
 
   return {
     read() {
-      if (source === 'pointer') return [pointer.x, pointer.y]
+      if (source === 'pointer') {
+        const share = Math.min(++ticks / EASE_IN, 1) ** 2
+        return [pointer.x * share, pointer.y * share]
+      }
       let x = 0
       let y = 0
       for (const code of held) {
@@ -71,6 +77,8 @@ export function createControls(
     reset() {
       held.clear()
       Object.assign(keys, { x: 0, y: 0 })
+      Object.assign(pointer, { x: 0, y: 0 })
+      ticks = 0
     },
   }
 }

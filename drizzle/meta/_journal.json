@@ -8,6 +8,13 @@
       "when": 1798539102296,
       "tag": "0000_canyon-glider-scores",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798542548477,
+      "tag": "0001_canyon-glider-second-physics",
+      "breakpoints": true
     }
   ]
 }

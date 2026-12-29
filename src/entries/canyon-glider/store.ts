@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { type Callsign, CALLSIGN_SIZES, randomCallsign } from './callsign'
+import { SIM_VERSION } from './recording'
 import { QUALITIES, type Quality } from './renderer'
 
 /** What this browser remembers. */
@@ -12,6 +13,8 @@ export type Saved = {
   ranked: boolean
   muted: boolean
   quality: Quality
+  /** The SIM_VERSION the scores below were flown under; others can't be compared with them. */
+  version: number
   /** Best score per Canyon seed, oldest first. */
   bests: Record<string, number>
   /** The best Flight the Leaderboard has accepted. */
@@ -33,14 +36,16 @@ function read(): Saved {
   const known =
     Array.isArray(stored.callsign) &&
     CALLSIGN_SIZES.every((size, i) => Number(stored.callsign?.[i]) < size)
+  const comparable = stored.version === SIM_VERSION
   return {
     player: stored.player ?? crypto.randomUUID(),
     callsign: known ? stored.callsign! : randomCallsign(),
     ranked: stored.ranked ?? true,
     muted: stored.muted ?? false,
     quality: QUALITIES.find((quality) => quality === stored.quality) ?? 'auto',
-    bests: stored.bests ?? {},
-    submitted: stored.submitted ?? null,
+    version: SIM_VERSION,
+    bests: (comparable && stored.bests) || {},
+    submitted: (comparable && stored.submitted) || null,
   }
 }
 

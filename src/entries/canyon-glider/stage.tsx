@@ -26,9 +26,9 @@ import { callsignText, randomCallsign } from './callsign'
 import { REACH } from './controls'
 import { randomSeed, utcDay } from './days'
 import entry from './entry'
-import { type Flight, MAX_PROXIMITY } from './flight'
+import { type Flight, MAX_PROXIMITY, NEAR } from './flight'
 import { submitFlight } from './functions'
-import { createGame, type Game, type Landing, type Phase } from './game'
+import { createGame, type Game, type Landing, type Phase, type Place } from './game'
 import { Leaderboard } from './leaderboard'
 import { SIM_VERSION } from './recording'
 import { QUALITIES, type Quality } from './renderer'
@@ -44,7 +44,7 @@ const QUALITY_LABEL: Record<Quality, () => string> = {
 const RESTART_AFTER = 600
 
 type Standing = { rank: number } | 'sending' | 'failed' | 'outdated' | 'rejected' | null
-type Result = Landing & { best: boolean; at: number }
+type Result = Landing & { best: boolean }
 
 const format = (value: number) => Math.floor(value).toLocaleString(getLocale())
 
@@ -64,11 +64,15 @@ export function Stage({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hudRef = useRef<HudHandles>({
     score: null,
+    gauge: null,
+    left: null,
+    right: null,
     proximity: null,
-    meter: null,
     speed: null,
+    height: null,
     aim: null,
   })
+  const crashedAt = useRef(0)
   const [game, setGame] = useState<Game | null>(null)
   const [broken, setBroken] = useState(false)
   const [phase, setPhase] = useState<Phase>('demo')
@@ -98,7 +102,7 @@ export function Stage({
 
   const onLanding = useEffectEvent((landing: Landing) => {
     const best = saveBest(landing.seed, landing.score)
-    setResult({ ...landing, best, at: performance.now() })
+    setResult({ ...landing, best })
     const { ranked, submitted } = getSaved()
     const beaten = submitted?.day === landing.seed ? submitted.score : 0
     if (ranked && landing.seed === today && landing.ranked > beaten) void submit(landing)
@@ -117,10 +121,14 @@ export function Stage({
       surface,
       { seed: firstCanyon(), still, muted, quality },
       {
-        onPhase: setPhase,
+        onPhase: (next) => {
+          setPhase(next)
+          if (next === 'crashed') crashedAt.current = performance.now()
+        },
         onCountdown: setCountdown,
         onLanding: (landing) => onLanding(landing),
-        onFrame: (flight, steer) => updateHud(hudRef.current, surface, flight, steer),
+        onFrame: (...frame) => updateHud(hudRef.current, surface, ...frame),
+        onNearMiss: () => !still && pulse(hudRef.current),
         onLost: () => setBroken(true),
       },
       abort.signal,
@@ -162,13 +170,15 @@ export function Stage({
     const control = event.target instanceof Element && event.target.closest('button, a, [role]')
     if (event.code === 'Escape' && flying) game?.pause()
     else if (event.code === 'Escape' && phase === 'paused') game?.resume()
+    else if (event.code === 'Escape' && phase === 'crashing') game?.skip()
     else if (event.code === 'KeyF') fullscreen()
     else if (event.code === 'KeyM') save({ muted: !muted })
     else if (event.code === 'KeyR' && phase !== 'demo') fly()
     else if (go && !flying && !control) {
       event.preventDefault()
       if (phase === 'paused') game?.resume()
-      else if (phase === 'demo' || performance.now() - (result?.at ?? 0) > RESTART_AFTER) fly()
+      else if (phase === 'crashing') game?.skip()
+      else if (phase === 'demo' || performance.now() - crashedAt.current > RESTART_AFTER) fly()
     }
   })
   useEffect(() => {
@@ -195,6 +205,8 @@ export function Stage({
 
   if (broken) return fallback
   const flying = phase === 'flying'
+  /** The canyon has the window to itself, the site's header included. */
+  const immersed = flying || phase === 'resuming' || phase === 'crashing'
   const Icon = entryIcons[entry.icon]
   const best = saved?.bests[canyon]
 
@@ -224,9 +236,11 @@ export function Stage({
     <div
       ref={surfaceRef}
       className={cn(
-        'bg-background text-foreground dark relative flex min-h-128 flex-1 flex-col overflow-hidden select-none',
-        flying && 'cursor-none',
+        'bg-background text-foreground dark fixed inset-0 overflow-hidden select-none',
+        immersed ? 'z-60' : 'z-0',
+        (flying || phase === 'crashing') && 'cursor-none',
       )}
+      onPointerDown={() => game?.skip()}
     >
       <canvas
         ref={canvasRef}
@@ -236,123 +250,129 @@ export function Stage({
           game ? 'opacity-100' : 'opacity-0',
         )}
       />
-      <Hud handles={hudRef} shown={phase !== 'demo' && phase !== 'crashed'} aiming={flying} />
-      {phase === 'demo' && (
-        <Panel>
-          <div className="flex min-w-0 flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="font-heading flex items-center gap-2.5 text-2xl font-semibold">
-                <Icon aria-hidden className="vt-entry-icon text-muted-foreground size-6" />
-                {entry.title[getLocale()]}
-              </h1>
-              {tools}
-            </div>
-            <p className="text-sm text-pretty">{m.canyon_glider__goal()}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <ToggleGroup
-                variant="outline"
-                spacing={0}
-                value={[seed ? 'other' : 'daily']}
-                onValueChange={([value]) => {
-                  if (value === 'daily') onSeedChange(undefined)
-                  else if (value === 'other') onSeedChange(randomSeed())
-                }}
-              >
-                <ToggleGroupItem value="daily">{m.canyon_glider__daily()}</ToggleGroupItem>
-                <ToggleGroupItem value="other">{m.canyon_glider__random()}</ToggleGroupItem>
-              </ToggleGroup>
-              {seed && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={m.canyon_glider__random()}
-                  onClick={() => onSeedChange(randomSeed())}
+      <Hud
+        handles={hudRef}
+        shown={flying || phase === 'paused' || phase === 'resuming'}
+        aiming={flying}
+      />
+      <div className={cn('absolute inset-0 flex overflow-y-auto', !immersed && 'pt-14')}>
+        {phase === 'demo' && (
+          <Panel>
+            <div className="flex min-w-0 flex-col gap-5">
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="font-heading flex items-center gap-2.5 text-2xl font-semibold">
+                  <Icon aria-hidden className="vt-entry-icon text-muted-foreground size-6" />
+                  {entry.title[getLocale()]}
+                </h1>
+                {tools}
+              </div>
+              <p className="text-sm text-pretty">{m.canyon_glider__goal()}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToggleGroup
+                  variant="outline"
+                  spacing={0}
+                  value={[seed ? 'other' : 'daily']}
+                  onValueChange={([value]) => {
+                    if (value === 'daily') onSeedChange(undefined)
+                    else if (value === 'other') onSeedChange(randomSeed())
+                  }}
                 >
-                  <DicesIcon />
-                </Button>
-              )}
-            </div>
-            <div className="flex items-center gap-4">
-              <Button size="lg" disabled={!game} onClick={fly}>
-                {game ? (
-                  <PlayIcon data-icon="inline-start" />
-                ) : (
-                  <Spinner data-icon="inline-start" />
+                  <ToggleGroupItem value="daily">{m.canyon_glider__daily()}</ToggleGroupItem>
+                  <ToggleGroupItem value="other">{m.canyon_glider__random()}</ToggleGroupItem>
+                </ToggleGroup>
+                {seed && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={m.canyon_glider__random()}
+                    onClick={() => onSeedChange(randomSeed())}
+                  >
+                    <DicesIcon />
+                  </Button>
                 )}
-                {m.canyon_glider__fly()}
-              </Button>
-              {best !== undefined && (
-                <span className="text-muted-foreground text-sm tabular-nums">
-                  {m.canyon_glider__best({ score: format(best) })}
-                </span>
-              )}
-            </div>
-            {saved && <Preferences saved={saved} />}
-            <p className="text-muted-foreground text-xs text-pretty">
-              {m.canyon_glider__controls()} · {m.canyon_glider__keys()}
-            </p>
-          </div>
-          <Leaderboard key={revision} day={today} />
-        </Panel>
-      )}
-      {(phase === 'paused' || phase === 'resuming') && (
-        <div className="relative m-auto flex flex-col items-center gap-5 p-4">
-          {phase === 'resuming' ? (
-            <span className="font-heading text-8xl font-semibold tabular-nums text-shadow-lg">
-              {countdown}
-            </span>
-          ) : (
-            <div className="bg-background/70 flex flex-col items-center gap-5 rounded-3xl p-8 backdrop-blur-xl">
-              <h2 className="font-heading text-2xl font-semibold">{m.canyon_glider__paused()}</h2>
-              <div className="flex gap-2">
-                <Button onClick={() => game?.resume()}>
-                  <PlayIcon data-icon="inline-start" />
-                  {m.canyon_glider__resume()}
+              </div>
+              <div className="flex items-center gap-4">
+                <Button size="lg" disabled={!game} onClick={fly}>
+                  {game ? (
+                    <PlayIcon data-icon="inline-start" />
+                  ) : (
+                    <Spinner data-icon="inline-start" />
+                  )}
+                  {m.canyon_glider__fly()}
                 </Button>
-                <Button variant="outline" onClick={() => game?.show(canyon)}>
+                {best !== undefined && (
+                  <span className="text-muted-foreground text-sm tabular-nums">
+                    {m.canyon_glider__best({ score: format(best) })}
+                  </span>
+                )}
+              </div>
+              {saved && <Preferences saved={saved} />}
+              <p className="text-muted-foreground text-xs text-pretty">
+                {m.canyon_glider__controls()} · {m.canyon_glider__keys()}
+              </p>
+            </div>
+            <Leaderboard key={revision} day={today} />
+          </Panel>
+        )}
+        {(phase === 'paused' || phase === 'resuming') && (
+          <div className="relative m-auto flex flex-col items-center gap-5 p-4">
+            {phase === 'resuming' ? (
+              <span className="font-heading text-8xl font-semibold tabular-nums text-shadow-lg">
+                {countdown}
+              </span>
+            ) : (
+              <div className="bg-background/70 flex flex-col items-center gap-5 rounded-3xl p-8 backdrop-blur-xl">
+                <h2 className="font-heading text-2xl font-semibold">{m.canyon_glider__paused()}</h2>
+                <div className="flex gap-2">
+                  <Button onClick={() => game?.resume()}>
+                    <PlayIcon data-icon="inline-start" />
+                    {m.canyon_glider__resume()}
+                  </Button>
+                  <Button variant="outline" onClick={() => game?.show(canyon)}>
+                    {m.canyon_glider__to_start()}
+                  </Button>
+                </div>
+                {tools}
+              </div>
+            )}
+          </div>
+        )}
+        {phase === 'crashed' && result && (
+          <Panel className="animate-in fade-in slide-in-from-bottom-4 duration-500 motion-reduce:animate-none">
+            <div className="flex min-w-0 flex-col gap-5">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-muted-foreground flex items-center gap-2 text-sm">
+                  {m.canyon_glider__score()}
+                  {result.best && <Badge>{m.canyon_glider__new_best()}</Badge>}
+                </h2>
+                <span className="font-heading text-6xl font-semibold tracking-tight tabular-nums">
+                  {format(result.score)}
+                </span>
+                <span className="text-muted-foreground text-sm tabular-nums">
+                  {m.canyon_glider__distance({ distance: format(result.distance) })}
+                  {' · '}
+                  {m.canyon_glider__proximity({ value: result.maxProximity.toFixed(1) })}
+                  {!result.best && best !== undefined && (
+                    <> · {m.canyon_glider__best({ score: format(best) })}</>
+                  )}
+                </span>
+              </div>
+              <StandingLine standing={standing} onRetry={() => void submit(result)} />
+              <div className="flex flex-wrap gap-2">
+                <Button size="lg" onClick={fly}>
+                  <RotateCcwIcon data-icon="inline-start" />
+                  {m.canyon_glider__again()}
+                </Button>
+                <Button size="lg" variant="outline" onClick={() => game?.show(canyon)}>
                   {m.canyon_glider__to_start()}
                 </Button>
               </div>
               {tools}
             </div>
-          )}
-        </div>
-      )}
-      {phase === 'crashed' && result && (
-        <Panel className="animate-in fade-in fill-mode-both delay-700 duration-500 motion-reduce:animate-none">
-          <div className="flex min-w-0 flex-col gap-5">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-muted-foreground flex items-center gap-2 text-sm">
-                {m.canyon_glider__score()}
-                {result.best && <Badge>{m.canyon_glider__new_best()}</Badge>}
-              </h2>
-              <span className="font-heading text-6xl font-semibold tracking-tight tabular-nums">
-                {format(result.score)}
-              </span>
-              <span className="text-muted-foreground text-sm tabular-nums">
-                {m.canyon_glider__distance({ distance: format(result.distance) })}
-                {' · '}
-                {m.canyon_glider__proximity({ value: result.maxProximity.toFixed(1) })}
-                {!result.best && best !== undefined && (
-                  <> · {m.canyon_glider__best({ score: format(best) })}</>
-                )}
-              </span>
-            </div>
-            <StandingLine standing={standing} onRetry={() => void submit(result)} />
-            <div className="flex flex-wrap gap-2">
-              <Button size="lg" onClick={fly}>
-                <RotateCcwIcon data-icon="inline-start" />
-                {m.canyon_glider__again()}
-              </Button>
-              <Button size="lg" variant="outline" onClick={() => game?.show(canyon)}>
-                {m.canyon_glider__to_start()}
-              </Button>
-            </div>
-            {tools}
-          </div>
-          <Leaderboard key={revision} day={today} />
-        </Panel>
-      )}
+            <Leaderboard key={revision} day={today} />
+          </Panel>
+        )}
+      </div>
     </div>
   )
 }
@@ -488,11 +508,17 @@ function CopyLink({ seed }: { seed: string }) {
 
 type HudHandles = {
   score: HTMLElement | null
+  gauge: HTMLElement | null
+  left: SVGPathElement | null
+  right: SVGPathElement | null
   proximity: HTMLElement | null
-  meter: HTMLElement | null
   speed: HTMLElement | null
+  height: HTMLElement | null
   aim: HTMLElement | null
 }
+
+/** One bracket of the gauge, bottom to top, beside a wingtip in a box of 200 by 200. */
+const BRACKET = 'M 28 146 A 86 86 0 0 1 28 54'
 
 /** Written to directly every frame, without going through React. */
 function Hud({
@@ -504,29 +530,48 @@ function Hud({
   shown: boolean
   aiming: boolean
 }) {
-  const hold = (key: keyof HudHandles) => (element: HTMLElement | null) => {
-    handles.current[key] = element
+  const hold = (key: keyof HudHandles) => (element: Element | null) => {
+    Object.assign(handles.current, { [key]: element })
   }
   return (
     <div
       aria-hidden
       className={cn('pointer-events-none absolute inset-0 text-shadow-md', !shown && 'invisible')}
     >
-      <div className="absolute inset-x-0 top-5 flex flex-col items-center gap-1">
+      <span
+        ref={hold('score')}
+        className="font-heading absolute inset-x-0 top-5 text-center text-2xl font-medium tabular-nums"
+      />
+      <div ref={hold('gauge')} className="absolute top-1/2 left-1/2 opacity-0">
+        <svg viewBox="0 0 200 200" className="size-full overflow-visible fill-none stroke-current">
+          {(['left', 'right'] as const).map((side) => (
+            <g
+              key={side}
+              transform={side === 'right' ? 'matrix(-1 0 0 1 200 0)' : undefined}
+              strokeLinecap="round"
+            >
+              <path d={BRACKET} strokeWidth="1" className="opacity-25" />
+              <path
+                ref={hold(side)}
+                d={BRACKET}
+                pathLength="1"
+                strokeDasharray="1 2"
+                className="drop-shadow-[0_0_6px_currentColor]"
+              />
+            </g>
+          ))}
+        </svg>
         <span
-          ref={hold('score')}
-          className="font-heading text-5xl font-semibold tracking-tight tabular-nums"
+          ref={hold('proximity')}
+          className="absolute top-1/2 left-[96%] -translate-y-1/2 text-xl font-medium tabular-nums"
         />
-        <span ref={hold('proximity')} className="text-xl font-medium tabular-nums" />
-        <span className="bg-foreground/20 h-1 w-40 overflow-hidden rounded-full">
-          <span ref={hold('meter')} className="bg-foreground block size-full origin-left" />
-        </span>
       </div>
-      <span ref={hold('speed')} className="absolute bottom-5 left-6 text-xl tabular-nums" />
+      <span ref={hold('height')} className="absolute bottom-5 left-6 text-lg tabular-nums" />
+      <span ref={hold('speed')} className="absolute right-6 bottom-5 text-lg tabular-nums" />
       <span
         ref={hold('aim')}
         className={cn(
-          'border-foreground/70 absolute top-1/2 left-1/2 -mt-3 -ml-3 size-6 rounded-full border-2',
+          'border-foreground/60 absolute top-1/2 left-1/2 -mt-2 -ml-2 size-4 rounded-full border-2',
           !aiming && 'invisible',
         )}
       />
@@ -539,13 +584,39 @@ function updateHud(
   surface: HTMLElement,
   flight: Flight,
   [x, y]: [number, number],
+  place: Place,
 ) {
-  if (!hud.score || !hud.proximity || !hud.meter || !hud.speed || !hud.aim) return
-  hud.score.textContent = format(flight.score)
-  hud.proximity.textContent = `×${flight.proximity.toFixed(1)}`
-  hud.proximity.style.opacity = String(Math.min(0.55 + (flight.proximity - 1) * 0.3, 1))
-  hud.meter.style.transform = `scaleX(${(flight.proximity - 1) / (MAX_PROXIMITY - 1)})`
-  hud.speed.textContent = `${Math.round(flight.speed * 3.6)} km/h`
+  const { score, gauge, left, right, proximity, speed, height, aim } = hud
+  if (!score || !gauge || !left || !right || !proximity || !speed || !height || !aim) return
+  score.textContent = format(flight.score)
+  height.textContent = m.canyon_glider__distance({ distance: format(flight.h) })
+  speed.textContent = `${Math.round(flight.speed * 3.6)} km/h`
+
+  const half = surface.clientHeight / 2
+  const size = place.span * half * 2.7
+  gauge.style.width = gauge.style.height = `${size}px`
+  gauge.style.transform = `translate(${place.x * half - size / 2}px, ${place.y * half - size / 2}px)`
+  // Only there while it has something to say.
+  gauge.style.opacity = String(Math.min((flight.proximity - 1) * 4, 1))
+  proximity.textContent = `×${flight.proximity.toFixed(1)}`
+  const filled = (flight.proximity - 1) / (MAX_PROXIMITY - 1)
+  for (const [arc, room] of [
+    [left, flight.left],
+    [right, flight.right],
+  ] as const) {
+    const skim = Math.min(Math.max(1 - room / NEAR, 0), 1)
+    arc.style.strokeDashoffset = String(1 - filled)
+    arc.style.strokeWidth = String(1.6 + skim * 3.4)
+    arc.style.opacity = String(0.5 + skim * 0.5)
+  }
   const reach = Math.min(surface.clientWidth, surface.clientHeight) * REACH
-  hud.aim.style.transform = `translate(${x * reach}px, ${-y * reach}px)`
+  aim.style.transform = `translate(${x * reach}px, ${-y * reach}px)`
+}
+
+/** Answers a near miss: the gauge jumps outwards. */
+function pulse({ gauge }: HudHandles) {
+  gauge?.animate([{ scale: 1.22, filter: 'brightness(2)' }, { scale: 1 }], {
+    duration: 420,
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  })
 }
