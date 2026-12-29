@@ -19,7 +19,7 @@ const HALF_SPAN = 3.2
 const GRAVITY = 16
 const DRAG = 0.0013
 /** Forward pull, in m/s², for every whole Proximity above 1: air squeezed against the rock. */
-const THRUST = 1
+const THRUST = 1.7
 const START_SPEED = 42
 const START_HEIGHT = 45
 const STALL_SPEED = 22
