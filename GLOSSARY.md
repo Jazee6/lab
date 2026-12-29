@@ -128,8 +128,20 @@ _Avoid_: daily challenge, 每日挑战
 在一条 Canyon 中从起飞到撞毁的一次飞行，得到一个分数。
 _Avoid_: run, game, session, round, 一局
 
+**Stretch**:
+Canyon 中首尾相接的一段，界面上称为「谷段」；分为开阔段、窄缝、岩洞和瀑布几种，决定这一段的宽窄与落差。
+_Avoid_: section, zone, biome, 区域, 关卡
+
+**Landmark**:
+立在 Stretch 中、需要绕开或穿过的单个障碍，界面上称为「地标」，如石拱、石柱、石门、卡石、石桥；瀑布和岩洞是 Stretch，不是 Landmark。
+_Avoid_: obstacle, prop, 障碍物
+
+**Weather**:
+由种子决定的一套时段、光照与天气，一条 Canyon 从头到尾只有一种；只影响画面和声音，不影响飞行。
+_Avoid_: theme, skin, 主题, 场景
+
 **Proximity**:
-翼尖贴近岩壁时累积、离开后回落的得分倍率，界面上称为「贴壁倍率」。
+翼尖贴近岩壁时累积、离开后回落的倍率，界面上称为「贴壁倍率」；既放大得分，也给滑翔机推力。
 _Avoid_: combo, multiplier, 连击
 
 **Recording**:
